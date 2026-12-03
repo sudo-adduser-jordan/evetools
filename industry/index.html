@@ -677,7 +677,7 @@ function materialsText(o) {
   return o.materials.map((m) => {
     const q = Math.max(1, Math.round(m.qty * meFactor));
     const name = staticCache && staticCache.names.get(m.id) ? staticCache.names.get(m.id) : ("#" + m.id);
-    return q + " " + name;
+    return name + " x" + q;
   }).join("\n");
 }
 

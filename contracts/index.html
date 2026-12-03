@@ -804,7 +804,7 @@ async function loadPrices() { /* prices come from the local snapshot */ }
 async function copyItems(id, button) {
   const items = itemsByContract.get(id) || [];
   const text = items.map((it) =>
-    (it.is_included ? "Included  " : "Wanted    ") + fmt0(it.quantity) + "x " + entityName(it.type_id)
+    entityName(it.type_id) + " x" + it.quantity
   ).join("\n");
   let copied = false;
   if (text) {
