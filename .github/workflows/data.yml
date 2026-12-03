@@ -1,0 +1,68 @@
+name: Fetch EVE data
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+    - cron: "17 0,6,12,18 * * *"
+  workflow_dispatch:
+    inputs:
+      dataset:
+        description: Dataset to refresh
+        type: choice
+        options:
+          - all
+          - sde
+          - market
+          - contracts
+        default: all
+
+permissions:
+  contents: write
+
+concurrency:
+  group: eve-data
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Task
+        uses: arduino/setup-task@v3
+        with:
+          version: 3.x
+
+      - name: Refresh data
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          DATASET: ${{ github.event_name == 'workflow_dispatch' && inputs.dataset || 'all' }}
+        run: |
+          set -eu
+          if [ -n "$SCHEDULE" ]; then
+            case "$SCHEDULE" in
+              "17 0,6,12,18 * * *") task sde ;;
+              *) task market; task contracts ;;
+            esac
+          else
+            case "$DATASET" in
+              all) task update ;;
+              sde|market|contracts) task "$DATASET" ;;
+            esac
+          fi
+          task verify
+
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet -- data/; then
+            echo "No data changes to commit."
+            exit 0
+          fi
+          git commit -m "Update EVE data [skip ci]"
+          git push

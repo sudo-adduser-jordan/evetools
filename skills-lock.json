@@ -1,0 +1,47 @@
+{
+  "skills": {
+    "agents-md": {
+      "commit": "a582c51ee29d0f35e6ac321340796f77d43da733",
+      "computedHash": "bdbf286bbd18b88533f295852e98aabf5577593b74c623a669d4f9985db7e226",
+      "skillPath": "skills/agents-md/SKILL.md",
+      "source": "getsentry/skills",
+      "sourceType": "github"
+    },
+    "ask": {
+      "commit": "bf2987b5052835afe50deb01862e7010f0cef7de",
+      "computedHash": "de0401512e6d5ead6736ae3e500e302db4a050381ff22b66af7d24541e574911",
+      "skillPath": "skills/ask/SKILL.md",
+      "source": "sudo-adduser-jordan/skills",
+      "sourceType": "github"
+    },
+    "comments": {
+      "commit": "bf2987b5052835afe50deb01862e7010f0cef7de",
+      "computedHash": "3f3b395b4faa3acc69ed526b482e99974b71376087b28bf1cef093e317b9db13",
+      "skillPath": "skills/comments/SKILL.md",
+      "source": "sudo-adduser-jordan/skills",
+      "sourceType": "github"
+    },
+    "commits": {
+      "commit": "bf2987b5052835afe50deb01862e7010f0cef7de",
+      "computedHash": "818a0db12fce2b7b821befaa62094606ba8c62a6cedd9f26ab387ae667e4a860",
+      "skillPath": "skills/commits/SKILL.md",
+      "source": "sudo-adduser-jordan/skills",
+      "sourceType": "github"
+    },
+    "tasks": {
+      "commit": "bf2987b5052835afe50deb01862e7010f0cef7de",
+      "computedHash": "b5eb2b9b5bf08b7aaa53cfe4dce4a83838edb240ce4bda4c77bf511009d65a69",
+      "skillPath": "skills/tasks/SKILL.md",
+      "source": "sudo-adduser-jordan/skills",
+      "sourceType": "github"
+    },
+    "tools": {
+      "commit": "bf2987b5052835afe50deb01862e7010f0cef7de",
+      "computedHash": "3b6e1a3e795e5887802e45ed1a0a3b89b63ca5e2764e6f982f83fe076ad44f94",
+      "skillPath": "skills/tools/SKILL.md",
+      "source": "sudo-adduser-jordan/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

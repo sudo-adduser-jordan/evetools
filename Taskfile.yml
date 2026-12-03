@@ -1,0 +1,157 @@
+version: '3'
+
+vars:
+  DATA_DIR: '{{.ROOT_DIR}}/data'
+  CACHE_DIR: '{{.ROOT_DIR}}/data/.cache'
+  TOOLS_DIR: '{{.ROOT_DIR}}/data/.tools'
+  DUCKDB: '{{.ROOT_DIR}}/data/.tools/duckdb'
+  DUCKDB_VERSION: '2.0.1'
+  SDE_URL: 'https://developers.eveonline.com/static-data/eve-online-static-data-latest-jsonl.zip'
+  SDE_TABLES: 'types'
+  MARKET_URL: 'https://data.everef.net/market-orders/market-orders-latest.v3.csv.bz2'
+  CONTRACTS_URL: 'https://data.everef.net/public-contracts/public-contracts-latest.v2.tar.bz2'
+
+tasks:
+  default:
+    desc: Set up and refresh all datasets
+    cmds:
+      - task: setup
+
+  install:
+    desc: Create the data directory and install the DuckDB CLI
+    cmds:
+      - printf '\033[1;34minstall\033[0m %s\n' 'preparing EVE data pipeline'
+      - |-
+        set -eu
+        mkdir -p '{{.DATA_DIR}}' '{{.CACHE_DIR}}' '{{.TOOLS_DIR}}'
+        if [ ! -x '{{.DUCKDB}}' ]; then
+          printf '\033[1;34minstall\033[0m %s\n' 'downloading DuckDB CLI v{{.DUCKDB_VERSION}}'
+          curl -fsSL --retry 3 -o '{{.CACHE_DIR}}/duckdb-cli.tar.gz' 'https://github.com/duckdb/duckdb/releases/download/v{{.DUCKDB_VERSION}}/duckdb-cli-linux-amd64.tar.gz'
+          tar -xzf '{{.CACHE_DIR}}/duckdb-cli.tar.gz' -C '{{.TOOLS_DIR}}' duckdb
+          chmod +x '{{.DUCKDB}}'
+        fi
+        '{{.DUCKDB}}' -no-agent --version
+
+  sde:
+    desc: Convert used tables from the official JSONL SDE into Parquet
+    cmds:
+      - task: install
+      - |-
+        set -eu
+        cd '{{.ROOT_DIR}}'
+        printf '\033[1;34msde\033[0m %s\n' 'downloading official JSONL SDE'
+        curl -fsSL --retry 3 --max-time 600 -o '{{.CACHE_DIR}}/sde.zip' '{{.SDE_URL}}'
+        mkdir -p '{{.CACHE_DIR}}/sde'
+        for table in {{.SDE_TABLES}}; do
+          unzip -p '{{.CACHE_DIR}}/sde.zip' "${table}.jsonl" > "{{.CACHE_DIR}}/sde/${table}.jsonl"
+          printf '\033[1;34msde\033[0m %s\n' "converting ${table}.jsonl"
+          '{{.DUCKDB}}' -no-agent -c "COPY (SELECT * FROM read_json_auto('{{.CACHE_DIR}}/sde/${table}.jsonl', sample_size=-1)) TO '{{.DATA_DIR}}/${table}.parquet' (FORMAT PARQUET)"
+        done
+        printf '\033[1;32msde\033[0m %s\n' 'done'
+
+  market:
+    desc: Download EVE Ref market orders and convert them to Parquet
+    cmds:
+      - task: install
+      - |-
+        set -eu
+        cd '{{.ROOT_DIR}}'
+        printf '\033[1;34mmarket\033[0m %s\n' 'downloading EVE Ref market orders'
+        curl -fsSL --retry 3 --max-time 600 -o '{{.CACHE_DIR}}/market-orders.csv.bz2' '{{.MARKET_URL}}'
+        bzip2 -dc '{{.CACHE_DIR}}/market-orders.csv.bz2' > '{{.CACHE_DIR}}/market-orders.csv'
+        printf '\033[1;34mmarket\033[0m %s\n' 'converting market orders'
+        '{{.DUCKDB}}' -no-agent -c "COPY (SELECT * FROM read_csv_auto('{{.CACHE_DIR}}/market-orders.csv', header=true, sample_size=-1)) TO '{{.DATA_DIR}}/market.parquet' (FORMAT PARQUET)"
+        printf '\033[1;32mmarket\033[0m %s\n' 'done'
+
+  contracts:
+    desc: Download EVE Ref public contracts and convert each CSV to Parquet
+    cmds:
+      - task: install
+      - |-
+        set -eu
+        cd '{{.ROOT_DIR}}'
+        printf '\033[1;34mcontracts\033[0m %s\n' 'downloading EVE Ref public contracts'
+        curl -fsSL --retry 3 --max-time 600 -o '{{.CACHE_DIR}}/public-contracts.tar.bz2' '{{.CONTRACTS_URL}}'
+        rm -rf '{{.CACHE_DIR}}/contracts'
+        mkdir -p '{{.CACHE_DIR}}/contracts'
+        tar -xjf '{{.CACHE_DIR}}/public-contracts.tar.bz2' -C '{{.CACHE_DIR}}/contracts'
+        for csv in '{{.CACHE_DIR}}/contracts'/*.csv; do
+          name=$(basename "$csv" .csv)
+          printf '\033[1;34mcontracts\033[0m %s\n' "converting ${name}.csv"
+          if ! '{{.DUCKDB}}' -no-agent -c "COPY (SELECT * FROM read_csv_auto('$csv', header=true, sample_size=-1)) TO '{{.DATA_DIR}}/${name}.parquet' (FORMAT PARQUET)"; then
+            '{{.DUCKDB}}' -no-agent -c "COPY (SELECT * FROM read_csv_auto('$csv', header=true, all_varchar=true)) TO '{{.DATA_DIR}}/${name}.parquet' (FORMAT PARQUET)"
+          fi
+        done
+        printf '\033[1;32mcontracts\033[0m %s\n' 'done'
+
+  build:
+    desc: Fetch and convert all three datasets into Parquet
+    cmds:
+      - task: sde
+      - task: market
+      - task: contracts
+
+  update:
+    desc: Fetch all datasets and verify the Parquet files
+    cmds:
+      - task: build
+      - task: verify
+
+  verify:
+    desc: Check every Parquet file and the GitHub 100 MB per-file limit
+    cmds:
+      - task: install
+      - |-
+        set -eu
+        cd '{{.ROOT_DIR}}'
+        find data -maxdepth 1 -name '*.parquet' -type f | sort | while IFS= read -r f; do
+          rows=$('{{.DUCKDB}}' -no-agent -noheader -list -c "SELECT count(*) FROM read_parquet('$f')")
+          bytes=$(wc -c < "$f" | tr -d ' ')
+          if [ "$bytes" -ge 100000000 ]; then
+            printf '\033[1;31mverify\033[0m %s is %s bytes: exceeds GitHub 100 MB file limit\n' "$f" "$bytes"
+            exit 1
+          fi
+          printf '\033[1;32mverify\033[0m %s %s rows, %s bytes\n' "$f" "$rows" "$bytes"
+        done
+
+  status:
+    desc: List generated Parquet files
+    cmds:
+      - |-
+        cd '{{.ROOT_DIR}}'
+        find data -maxdepth 1 -name '*.parquet' -type f | sort | while IFS= read -r f; do printf '  %s %s bytes\n' "$f" "$(wc -c < "$f" | tr -d ' ')"; done
+
+  remove:
+    desc: Remove generated Parquet files and caches
+    cmds:
+      - printf '\033[1;34mremove\033[0m %s\n' 'deleting generated data'
+      - rm -f '{{.DATA_DIR}}'/*.parquet
+      - rm -rf '{{.CACHE_DIR}}' '{{.TOOLS_DIR}}'
+
+  setup:
+    desc: Install tools and fetch all datasets
+    cmds:
+      - task: install
+      - task: update
+
+  migrate:
+    desc: Rebuild all Parquet files from the current sources
+    cmds:
+      - task: build
+
+  start:
+    desc: Start or continue the local data refresh
+    cmds:
+      - task: update
+
+  stop:
+    desc: Stop local fetching by clearing staged downloads
+    cmds:
+      - printf '\033[1;34mstop\033[0m %s\n' 'clearing staged downloads'
+      - rm -rf '{{.CACHE_DIR}}'
+
+  dev:
+    desc: Full local refresh followed by verification
+    cmds:
+      - task: setup
+      - task: verify
