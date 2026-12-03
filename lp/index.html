@@ -166,8 +166,6 @@ h1 .sub{display:block;font-size:12px;color:var(--dim);font-weight:400;margin-top
 #status{font-size:12px;color:var(--dim);margin:10px 0;min-height:20px;letter-spacing:.02em}
 #status .bar{height:4px;background:#101922;margin-top:8px;overflow:hidden;width:100%;border-radius:2px}
 #status .bar i{display:block;height:100%;background:var(--cyan);width:0;transition:width .2s;box-shadow:0 0 6px rgba(127,212,239,.6)}
-#status .bar.busy i{width:100%;box-shadow:none;background:linear-gradient(90deg,#101922 0%,#101922 25%,var(--cyan) 50%,#101922 75%,#101922 100%);background-size:200% 100%;animation:loadbar 1.2s linear infinite}
-@keyframes loadbar{from{background-position:200% 0}to{background-position:-200% 0}}
 #status.error{color:var(--red)}
 #status b{color:var(--text)}
 /* Window frame around the grid */
@@ -489,8 +487,12 @@ function ratioClass(v) {
 
 function setStatus(html, isError) {
   statusEl.classList.toggle("error", Boolean(isError));
-  const loading = !isError && /^Loading\b/.test(html);
-  statusEl.innerHTML = html + (loading ? '<div class="bar busy"><i></i></div>' : "");
+  statusEl.innerHTML = html;
+}
+
+function progress(done, total, label) {
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  setStatus(esc(label) + " — <b>" + done + "/" + total + "</b><div class=\"bar\"><i style=\"width:" + pct + "%\"></i></div>");
 }
 
 function normalizeList(value, key) {
@@ -519,11 +521,15 @@ function normalizeOffer(row) {
 }
 
 async function loadData() {
-  setStatus("Loading local LP store data…");
+  const label = "Loading local LP store data";
+  let done = 0;
+  const total = 3;
+  progress(0, total, label);
+  const step = (p) => p.then((value) => { progress(++done, total, label); return value; });
   const [stores, names, meta] = await Promise.all([
-    readParquet(DATA + "lp_stores.parquet", ["store_id", "store", "region_id", "region"]),
-    readParquet(DATA + "names.parquet", ["id", "name", "kind"]),
-    getMetadata(DATA + "lp_offers.parquet"),
+    step(readParquet(DATA + "lp_stores.parquet", ["store_id", "store", "region_id", "region"])),
+    step(readParquet(DATA + "names.parquet", ["id", "name", "kind"])),
+    step(getMetadata(DATA + "lp_offers.parquet")),
   ]);
   offersMeta = meta;
   for (const n of names) if (n.kind === "type") typeByName.set(n.name, Number(n.id));
