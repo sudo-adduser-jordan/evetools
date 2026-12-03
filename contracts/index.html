@@ -325,6 +325,7 @@ import { formatIsk } from "../js/format.js";
 "use strict";
 const DATA = "../data/";
 const FORGE = 10000002;
+const ALL_REGIONS = 0;
 const PAGE_SIZE = 100;
 const SETTINGS_KEY = "evetools.contracts.settings.v3";
 const TYPE_LABEL = {
@@ -415,6 +416,7 @@ function shortDate(iso) {
 }
 
 function regionName(id) {
+  if (id === ALL_REGIONS) return "All regions";
   return nameCache.get(id) || ("Region #" + id);
 }
 
@@ -491,7 +493,9 @@ async function loadData() {
 async function reload() {
   const reg = regionCache.get(state.regionId);
   state.expanded = null;
-  state.offers = reg ? Array.from(reg.rows.values()) : [];
+  state.offers = state.regionId === ALL_REGIONS
+    ? [].concat(...[...regionCache.values()].map((r) => Array.from(r.rows.values())))
+    : (reg ? Array.from(reg.rows.values()) : []);
   state.page = 0;
   applyView();
 }
@@ -646,8 +650,9 @@ function applyView(extraStatus) {
 
   const reg = regionCache.get(state.regionId);
   const scope = "<b>" + esc(regionName(state.regionId)) + "</b>";
-  const load = reg ? " · " + numFmt.format(reg.rows.size) + " loaded" +
-    (reg.full ? "" : " of " + numFmt.format(reg.pages ? reg.pages * 1000 : 0)) : "";
+  const load = state.regionId === ALL_REGIONS ? "" : (reg ?
+    " · " + numFmt.format(reg.rows.size) + " loaded" +
+    (reg.full ? "" : " of " + numFmt.format(reg.pages ? reg.pages * 1000 : 0)) : "");
   setStatus(scope + load + " — <b>" + numFmt.format(rows.length) + "</b> of " +
     numFmt.format(state.offers.length) + " contracts shown" +
     (f.hideExpired ? " · active only" : "") +
@@ -666,6 +671,7 @@ function renderStats(rows) {
     if (d && d.ratio != null && (!best || d.ratio > best.ratio)) best = { ratio: d.ratio, o: o };
   }
   const reg = regionCache.get(state.regionId);
+  const all = state.regionId === ALL_REGIONS;
   const set = (vId, sId, value, sub, title, tone) => {
     const el = $(vId);
     el.innerHTML = value;
@@ -676,8 +682,8 @@ function renderStats(rows) {
     $(sId).title = sub || "";
   };
   set("statCount", "statCountSub", "<span class=\"num\">" + fmt0(state.offers.length) + "</span>",
-    reg ? (reg.full ? "all pages" : "first page of " + reg.pages) : "",
-    "Contracts loaded for this region");
+    all ? "all regions" : (reg ? (reg.full ? "all pages" : "first page of " + reg.pages) : ""),
+    all ? "Contracts loaded across all regions" : "Contracts loaded for this region");
   set("statExchange", "statExchangeSub", "<span class=\"num\">" + fmt0(exchange) + "</span>",
     fmt0(auction) + " auctions",
     "Item exchange contracts in the current view");
@@ -894,7 +900,10 @@ function persist() {
 function restore() {
   try {
     const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
-    if (s.regionId) state.regionId = Number(s.regionId) || FORGE;
+    if (s.regionId != null) {
+      const id = Number(s.regionId);
+      if (Number.isFinite(id) && id >= 0) state.regionId = id;
+    }
     if (s.mode === "sell" || s.mode === "buy") state.mode = s.mode;
     if (typeof s.hideExpired === "boolean") hideExpired.checked = s.hideExpired;
     if (typeof s.hideCapitals === "boolean") hideCapitals.checked = s.hideCapitals;
@@ -917,9 +926,10 @@ async function init() {
   $("modeBuy").setAttribute("aria-pressed", String(state.mode === "buy"));
   try {
     await loadData();
-    regionSel.innerHTML = state.regions.map((id) =>
-      "<option value=\"" + id + "\">" + esc(regionName(id)) + "</option>").join("");
-    if (!state.regions.includes(state.regionId)) state.regionId = FORGE;
+    regionSel.innerHTML = "<option value=\"" + ALL_REGIONS + "\">" + esc(regionName(ALL_REGIONS)) + "</option>" +
+      state.regions.map((id) =>
+        "<option value=\"" + id + "\">" + esc(regionName(id)) + "</option>").join("");
+    if (state.regionId !== ALL_REGIONS && !state.regions.includes(state.regionId)) state.regionId = FORGE;
     regionSel.value = String(state.regionId);
     loadAllBtn.hidden = true;
     await reload();
