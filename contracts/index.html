@@ -318,6 +318,7 @@ td.date{white-space:nowrap}
 
 <script type="module">
 import { readParquet } from "../js/parquet-client.js";
+import { formatIsk } from "../js/format.js";
 "use strict";
 const DATA = "../data/";
 const FORGE = 10000002;
@@ -383,10 +384,8 @@ const blueprintTypeIds = new Set();
 const dealCache = new Map();
 
 const numFmt = new Intl.NumberFormat("en-US");
-const num2Fmt = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const dealFmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const fmt0 = (v) => (v == null || !isFinite(v) ? "—" : numFmt.format(Math.round(v)));
-const fmt2 = (v) => (v == null || !isFinite(v) ? "—" : num2Fmt.format(v));
 const fmtDeal = (v) => (v == null || !isFinite(v) ? "—" : dealFmt.format(Math.min(v * 100, 999)) + "%");
 
 function esc(s) {
@@ -544,10 +543,10 @@ function columns() {
   return [
     { key: "title", label: "Title", get: (o) => o.title || "" },
     { key: "type", label: "Type", get: (o) => TYPE_LABEL[o.type] || o.type },
-    { key: "price", label: "Price (ISK)", num: true, get: (o) => o.price, fmt: fmt2 },
+    { key: "price", label: "Price (ISK)", num: true, get: (o) => o.price, fmt: formatIsk },
     { key: "deal", label: "Deal", num: true, get: (o) => { const d = inspected(o); return d ? d.ratio : null; }, fmt: fmtDeal },
     { key: "volume", label: "Volume", num: true, get: (o) => o.volume, fmt: fmt0 },
-    { key: "buyout", label: "Buyout", num: true, get: (o) => o.buyout, fmt: fmt2 },
+    { key: "buyout", label: "Buyout", num: true, get: (o) => o.buyout, fmt: formatIsk },
     { key: "copy", label: "Items", nosort: true, get: () => "" },
     { key: "copyId", label: "ID", nosort: true, get: () => "" },
     { key: "issuer", label: "Issuer", get: (o) => entityName(o.issuer_id) },
@@ -731,7 +730,7 @@ function detailHTML(o) {
     const name = entityName(ic);
     const icon = "https://images.evetech.net/types/" + encodeURIComponent(ic) +
       (/blueprint/i.test(name) ? "/bp?size=32" : "/icon?size=32");
-    const value = unit == null || !isFinite(unit) ? "—" : fmt2(unit * it.quantity);
+    const value = unit == null || !isFinite(unit) ? "—" : formatIsk(unit * it.quantity);
     rows += "<tr><td><img loading=\"lazy\" width=\"24\" height=\"24\" alt=\"\" onerror=\"this.style.display='none'\" src=\"" + icon + "\">" + esc(name) + "</td>" +
       "<td class=\"num\">" + fmt0(it.quantity) + "</td>" +
       "<td class=\"" + (it.is_included ? "included" : "wanted") + "\">" + (it.is_included ? "Included" : "Wanted") + "</td>" +
@@ -742,7 +741,7 @@ function detailHTML(o) {
     head += "<span class=\"ratio " + dealClass(d.ratio) + "\">" + fmtDeal(d.ratio) + "</span>";
   }
   if (d) {
-    head += "<span>Included " + fmt2(d.value) + " ISK · Wanted " + fmt2(d.cost) + " ISK · " + d.priced + " priced</span>";
+    head += "<span>Included " + formatIsk(d.value) + " ISK · Wanted " + formatIsk(d.cost) + " ISK · " + d.priced + " priced</span>";
   }
   head += "</div>";
   if (!items.length) head += "<div style=\"color:var(--dim)\">No public item list for this contract.</div>";

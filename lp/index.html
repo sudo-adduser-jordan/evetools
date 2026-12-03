@@ -309,6 +309,7 @@ td.store .icon.corp{width:24px;height:24px;border-radius:2px;margin-right:8px}
 
 <script type="module">
 import { readParquet, getMetadata, rowRange } from "../js/parquet-client.js";
+import { formatIsk } from "../js/format.js";
 "use strict";
 /* LP Store viewer — same table layout as fuzzwork's listcorp page, fed by the local snapshot. */
 const DATA = "../data/";
@@ -348,9 +349,7 @@ const OFFER_COLUMNS = [
 let offersMeta = null;
 
 const numFmt = new Intl.NumberFormat("en-US");
-const num2Fmt = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmt0 = (v) => (v == null || isNaN(v) ? "—" : numFmt.format(Math.round(v)));
-const fmt2 = (v) => (v == null || isNaN(v) ? "—" : num2Fmt.format(v));
 
 function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
@@ -438,7 +437,7 @@ function columns() {
     { key: "req", label: "Other Requirements", get: null },
     { key: "OtherCostIsk", label: "Other Cost", num: true, get: (o) => o.OtherCostIsk, fmt: fmt0 },
     { key: "Quantity", label: "Qty", num: true, get: (o) => o.Quantity, fmt: fmt0 },
-    { key: "price", label: state.mode === "sell" ? "Sell Price" : "Buy Price", num: true, get: (o) => o[priceKey()], fmt: fmt2 },
+    { key: "price", label: state.mode === "sell" ? "Sell Price" : "Buy Price", num: true, get: (o) => o[priceKey()], fmt: formatIsk },
     { key: "vol", label: "5% Volume", num: true, get: (o) => o[volKey()], fmt: fmt0 },
   ];
 }
@@ -671,22 +670,22 @@ function renderStats(rows) {
     $(sId).title = sub || "";
   };
   if (best) set("statBest", "statBestSub",
-    `${esc(best.Item)}<br><span class="num">${fmt2(best[rk])}</span>`,
-    best.store, `${best.Item} — ${fmt2(best[rk])} ISK/LP @ ${best.store}`, "good");
+    `${esc(best.Item)}<br><span class="num">${formatIsk(best[rk])}</span>`,
+    best.store, `${best.Item} — ${formatIsk(best[rk])} ISK/LP @ ${best.store}`, "good");
   else set("statBest", "statBestSub", "—", "");
   if (worst) set("statWorst", "statWorstSub",
-    `${esc(worst.Item)}<br><span class="num">${fmt2(worst[rk])}</span>`,
-    worst.store, `${worst.Item} — ${fmt2(worst[rk])} ISK/LP @ ${worst.store}`, "bad");
+    `${esc(worst.Item)}<br><span class="num">${formatIsk(worst[rk])}</span>`,
+    worst.store, `${worst.Item} — ${formatIsk(worst[rk])} ISK/LP @ ${worst.store}`, "bad");
   else set("statWorst", "statWorstSub", "—", "");
   if (hiAvg) set("statHiAvg", "statHiAvgSub",
-    `<span class="num">${fmt2(hiAvg.avg)}</span>`,
+    `<span class="num">${formatIsk(hiAvg.avg)}</span>`,
     `${hiAvg.store} · ${hiAvg.n} offer${hiAvg.n === 1 ? "" : "s"}`,
-    `${hiAvg.store} — avg ${fmt2(hiAvg.avg)} ISK/LP over ${hiAvg.n} offers`, "good");
+    `${hiAvg.store} — avg ${formatIsk(hiAvg.avg)} ISK/LP over ${hiAvg.n} offers`, "good");
   else set("statHiAvg", "statHiAvgSub", "—", "");
   if (loAvg) set("statLoAvg", "statLoAvgSub",
-    `<span class="num">${fmt2(loAvg.avg)}</span>`,
+    `<span class="num">${formatIsk(loAvg.avg)}</span>`,
     `${loAvg.store} · ${loAvg.n} offer${loAvg.n === 1 ? "" : "s"}`,
-    `${loAvg.store} — avg ${fmt2(loAvg.avg)} ISK/LP over ${loAvg.n} offers`, "bad");
+    `${loAvg.store} — avg ${formatIsk(loAvg.avg)} ISK/LP over ${loAvg.n} offers`, "bad");
   else set("statLoAvg", "statLoAvgSub", "—", "");
 }
 
@@ -769,7 +768,7 @@ function renderPage() {
         html += `<td>${reqCell(o)}</td>`;
       } else if (c.key === "ratio") {
         const v = o[ratioKey()];
-        html += `<td class="num"><span class="ratio ${ratioClass(v)}">${fmt2(v)}</span></td>`;
+        html += `<td class="num"><span class="ratio ${ratioClass(v)}">${formatIsk(v)}</span></td>`;
       } else {
         html += `<td class="${c.num ? "num" : ""}">${esc(c.fmt ? c.fmt(c.get(o)) : (c.get(o) == null ? "—" : c.get(o)))}</td>`;
       }

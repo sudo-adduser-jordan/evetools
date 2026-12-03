@@ -290,6 +290,7 @@ td.bp .icon{width:24px;height:24px;margin-right:8px}
 
 <script type="module">
 import { readParquet } from "../js/parquet-client.js";
+import { formatIsk } from "../js/format.js";
 "use strict";
 const DATA = "../data/";
 const FORGE = 10000002;
@@ -336,7 +337,6 @@ const priceCache = new Map();
 const numFmt = new Intl.NumberFormat("en-US");
 const num2Fmt = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmt0 = (v) => (v == null || !isFinite(v) ? "—" : numFmt.format(Math.round(v)));
-const fmt2 = (v) => (v == null || !isFinite(v) ? "—" : num2Fmt.format(v));
 const fmtPct = (v) => (v == null || !isFinite(v) ? "—" : num2Fmt.format(v) + "%");
 
 function esc(s) {
@@ -493,11 +493,11 @@ function readFilters() {
 function columns() {
   return [
     { key: "Item", label: "Product", get: (o) => o.name },
-    { key: "profit", label: "Profit", num: true, get: (o) => o.profit, fmt: fmt0 },
-    { key: "iskPerHour", label: "ISK/hr", num: true, get: (o) => o.iskPerHour, fmt: fmt0 },
+    { key: "profit", label: "Profit", num: true, get: (o) => o.profit, fmt: formatIsk },
+    { key: "iskPerHour", label: "ISK/hr", num: true, get: (o) => o.iskPerHour, fmt: formatIsk },
     { key: "margin", label: "Margin", num: true, get: (o) => o.margin, fmt: fmtPct },
-    { key: "revenue", label: "Revenue", num: true, get: (o) => o.revenue, fmt: fmt0 },
-    { key: "cost", label: "Material cost", num: true, get: (o) => o.cost, fmt: fmt0 },
+    { key: "revenue", label: "Revenue", num: true, get: (o) => o.revenue, fmt: formatIsk },
+    { key: "cost", label: "Material cost", num: true, get: (o) => o.cost, fmt: formatIsk },
     { key: "time", label: "Build time", num: true, get: (o) => o.buildSeconds, fmt: formatTime },
     { key: "bp", label: "Blueprint", get: (o) => o.bpName },
     { key: "copy", label: "Materials", get: null, nosort: true }
@@ -592,12 +592,12 @@ function renderStats(rows) {
     $(sId).title = sub || "";
   };
   if (best) set("statBest", "statBestSub",
-    esc(best.name) + "<br><span class=\"num\">" + fmt0(best.profit) + "</span>",
-    best.bpName, best.name + " — " + fmt0(best.profit) + " ISK", "good");
+    esc(best.name) + "<br><span class=\"num\">" + formatIsk(best.profit) + "</span>",
+    best.bpName, best.name + " — " + formatIsk(best.profit) + " ISK", "good");
   else set("statBest", "statBestSub", "—", "");
   if (bestIsk) set("statIsk", "statIskSub",
-    "<span class=\"num\">" + fmt0(bestIsk.iskPerHour) + "</span>",
-    bestIsk.name, bestIsk.name + " — " + fmt0(bestIsk.iskPerHour) + " ISK/hr", "good");
+    "<span class=\"num\">" + formatIsk(bestIsk.iskPerHour) + "</span>",
+    bestIsk.name, bestIsk.name + " — " + formatIsk(bestIsk.iskPerHour) + " ISK/hr", "good");
   else set("statIsk", "statIskSub", "—", "");
   if (bestMargin) set("statMargin", "statMarginSub",
     "<span class=\"num\">" + fmtPct(bestMargin.margin) + "</span>",
@@ -734,7 +734,7 @@ function renderPage() {
         html += "<td><button type=\"button\" class=\"copy-mats\" data-row=\"" + rowIndex +
           "\" title=\"Copy materials for " + esc(o.name) + " to clipboard\">Copy</button></td>";
       } else if (c.key === "profit") {
-        html += "<td class=\"num\"><span class=\"ratio " + profitClass(o.profit) + "\">" + fmt0(o.profit) + "</span></td>";
+        html += "<td class=\"num\"><span class=\"ratio " + profitClass(o.profit) + "\">" + formatIsk(o.profit) + "</span></td>";
       } else if (c.key === "margin") {
         html += "<td class=\"num\"><span class=\"ratio " + marginClass(o.margin) + "\">" + fmtPct(o.margin) + "</span></td>";
       } else {
