@@ -24,7 +24,18 @@ async function open(path) {
   let entry = files.get(url);
   if (!entry) {
     const { asyncBufferFromUrl, parquetMetadataAsync } = await loadLibrary();
-    const buffer = await asyncBufferFromUrl({ url });
+    const head = await fetch(url, { method: "HEAD" });
+    if (!head.ok) throw new Error("fetch head failed " + head.status);
+    const length = Number(head.headers.get("content-length"));
+    if (!Number.isFinite(length)) throw new Error("missing content length");
+    let buffer;
+    if (head.headers.get("content-encoding")) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("fetch failed " + res.status);
+      buffer = await res.arrayBuffer();
+    } else {
+      buffer = await asyncBufferFromUrl({ url, byteLength: length });
+    }
     entry = { buffer, metadata: await parquetMetadataAsync(buffer) };
     files.set(url, entry);
   }
