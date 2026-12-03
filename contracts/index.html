@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EVE Contracts — Public Contract Browser</title>
+<meta name="description" content="Browse EVE Online public contracts by region, with live Jita item valuations. Data from ESI, prices from Fuzzwork.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305090e'/%3E%3Cpath d='M7 9h18v14H7zM7 14h18M12 9v14' fill='none' stroke='%23c8a75a' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:"Shentox";font-display:swap;font-weight:600;font-style:normal;
+  src:url("https://web.ccpgamescdn.com/aws/webfonts/shentox/webfonts-2.0/Shentox-SemiBold.woff2") format("woff2")}
+@font-face{font-family:"Shentox";font-display:swap;font-weight:500;font-style:normal;
+  src:url("https://web.ccpgamescdn.com/aws/webfonts/shentox/webfonts-2.0/Shentox-Medium.woff2") format("woff2")}
+@font-face{font-family:"Shentox";font-display:swap;font-weight:400;font-style:normal;
+  src:url("https://web.ccpgamescdn.com/aws/webfonts/shentox/webfonts-2.0/Shentox-Regular.woff2") format("woff2")}
+@font-face{font-family:"Rogan";font-display:swap;font-weight:500;font-style:normal;
+  src:url("https://web.ccpgamescdn.com/aws/webfonts/shentox/webfonts-2.0/Rogan-Medium.woff2") format("woff2")}
+@font-face{font-family:"Rogan";font-display:swap;font-weight:400;font-style:normal;
+  src:url("https://web.ccpgamescdn.com/aws/webfonts/shentox/webfonts-2.0/Rogan-Regular.woff2") format("woff2")}
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --void:#010204;
+  --glass:rgba(9,15,22,.88);
+  --glass-deep:rgba(5,9,14,.92);
+  --glass-raise:rgba(17,26,37,.92);
+  --line:#1c2a38;
+  --line-hi:#33566b;
+  --text:#ccd9e4;
+  --dim:#71879a;
+  --faint:#46586a;
+  --cyan:#7fd4ef;
+  --cyan-dim:rgba(127,212,239,.13);
+  --gold:#c8a75a;
+  --gold-dim:rgba(200,167,90,.13);
+  --green:#8fd6a8;--amber:#d8a75a;--red:#e06a6a;
+  --sans:"Rogan","Shentai","EVE Sans","Segoe UI",Verdana,"Helvetica Neue",Arial,sans-serif;
+  --head:"Shentox","Rogan","Segoe UI",Verdana,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+}
+*{scrollbar-width:thin;scrollbar-color:#22384c #04070b}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#04070b}
+::-webkit-scrollbar-thumb{background:#22384c;border:2px solid #04070b;border-radius:5px}
+::-webkit-scrollbar-thumb:hover{background:#33566b}
+html{scroll-padding-top:16px}
+body{
+  margin:0;font-family:var(--sans);
+  color:var(--text);font-size:13px;line-height:1.5;
+  background:var(--void);
+  -webkit-font-smoothing:antialiased;
+}
+.eve-bg{
+  position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#010204;
+}
+.eve-bg img{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;
+}
+.eve-bg video{
+  position:absolute;top:0;right:0;bottom:0;
+  width:min(58vw,1100px);height:100%;
+  object-fit:cover;object-position:center top;
+  pointer-events:none;
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 22%);
+  mask-image:linear-gradient(to right,transparent 0,#000 22%);
+}
+.eve-bg video::-webkit-media-controls,
+.eve-bg video::-webkit-media-controls-enclosure,
+.eve-bg video::-webkit-media-controls-panel,
+.eve-bg video::-webkit-media-controls-play-button,
+.eve-bg video::-webkit-media-controls-start-playback-button,
+.eve-bg video::-webkit-media-controls-overlay-play-button{
+  display:none !important;-webkit-appearance:none;
+}
+@media (max-width:900px){
+  .eve-bg video{
+    top:0;right:0;bottom:auto;transform:none;width:100%;height:auto;max-height:62vh;
+    object-fit:contain;
+    -webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);
+    mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);
+  }
+}
+.eve-bg::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(to right,rgba(1,2,4,.82) 0,rgba(1,2,4,.62) 45%,rgba(1,2,4,.34) 100%);
+}
+@media (prefers-reduced-motion:reduce){.eve-bg video{display:none}}
+h1,.topbar .back,.field label,.seg button,.btn,thead th,.stat-label,.badge,.ratio{
+  font-family:var(--head);
+}
+::selection{background:rgba(200,167,90,.28);color:#fff}
+a{color:var(--cyan)}
+.wrap{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:20px 20px 60px}
+.topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.topbar .back{
+  display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--dim);
+  border:1px solid #33475a;border-radius:2px;padding:7px 12px;font-size:11px;
+  letter-spacing:.1em;text-transform:uppercase;background:linear-gradient(#182430,#0e151d);
+}
+.topbar .back:hover{color:var(--gold);border-color:var(--gold)}
+h1{font-size:16px;margin:0;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+h1::before{content:"";display:inline-block;width:8px;height:8px;background:var(--gold);margin-right:10px;vertical-align:1px}
+h1 .sub{display:block;font-size:12px;color:var(--dim);font-weight:400;margin-top:4px;letter-spacing:0;text-transform:none}
+.stats{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:10px;
+}
+.stat{
+  background:var(--glass);border:1px solid var(--line);border-radius:2px;
+  padding:10px 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+  display:flex;flex-direction:column;gap:3px;min-width:0;
+}
+.stat-label{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--dim)}
+.stat-value{font-size:15px;font-weight:600;color:var(--text);line-height:1.4}
+.stat-value .num{font-family:var(--mono);color:var(--gold)}
+.stat-value.tone-good .num{color:var(--green)}
+.stat-value.tone-bad .num{color:var(--red)}
+.stat-sub{font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.stats{grid-template-columns:minmax(0,1fr)}}
+.panel{
+  background:var(--glass);border:1px solid var(--line);border-radius:2px;
+  padding:12px 14px;margin-bottom:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field label{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--dim)}
+.field select,.field input[type="text"],.field input[type="number"]{
+  background:rgba(4,8,12,.9);border:1px solid #26394b;color:var(--text);
+  border-radius:2px;padding:7px 10px;font-size:13px;max-width:100%;font-family:var(--sans);
+}
+.field select:focus,.field input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 6px rgba(200,167,90,.25)}
+.field select option{background:#0a1219}
+#regionSel{max-width:300px}
+.seg{display:flex;border:1px solid #33475a;border-radius:2px;overflow:hidden;background:rgba(4,8,12,.9)}
+.seg button{
+  background:transparent;color:var(--dim);border:0;padding:8px 18px;font-size:11px;cursor:pointer;
+  letter-spacing:.12em;text-transform:uppercase;
+}
+.seg button+button{border-left:1px solid #33475a}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed="true"]{background:var(--gold-dim);color:var(--gold);font-weight:600;box-shadow:inset 0 2px 0 var(--gold)}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);padding-bottom:8px;cursor:pointer;user-select:none}
+.check input{width:15px;height:15px;accent-color:var(--gold);cursor:pointer}
+.filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}
+.filters .field input{width:110px}
+.filters .field.search input{width:250px}
+.btn{
+  background:linear-gradient(#1b2836,#101820);border:1px solid #33475a;color:var(--text);
+  border-radius:2px;padding:8px 16px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+  cursor:pointer;font-weight:600;
+}
+.btn:hover{color:var(--gold);border-color:var(--gold);box-shadow:0 0 8px rgba(200,167,90,.20)}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--dim);font-weight:400}
+.btn.ghost:hover{color:var(--text);border-color:var(--dim);box-shadow:none}
+.btn:disabled{opacity:.35;cursor:default;box-shadow:none}
+#status{font-size:12px;color:var(--dim);margin:10px 0;min-height:20px;letter-spacing:.02em}
+#status .bar{height:8px;background:#101922;margin-top:8px;overflow:hidden;width:100%;border:1px solid var(--line);border-radius:3px}
+#status .bar i{display:block;height:100%;background:var(--gold);width:0;transition:width .2s;box-shadow:0 0 6px rgba(200,167,90,.6)}
+#status.error{color:var(--red)}
+#status b{color:var(--text)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);background:var(--glass-deep);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+table{border-collapse:collapse;width:100%;font-size:12.5px;min-width:1360px}
+thead th{
+  position:sticky;top:0;z-index:2;background:var(--glass-raise);color:var(--dim);
+  font-size:10px;text-transform:uppercase;letter-spacing:.14em;text-align:left;font-weight:600;
+  padding:9px 10px;border-bottom:1px solid var(--line-hi);white-space:nowrap;cursor:pointer;user-select:none;
+}
+thead th:hover{color:var(--gold)}
+thead th.num,tbody td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+thead th .arrow{color:var(--gold)}
+thead th[draggable="true"]{cursor:grab}
+thead th.dragging{opacity:.35;cursor:grabbing}
+thead th.drop-before{box-shadow:inset 2px 0 0 var(--gold)}
+thead th.drop-after{box-shadow:inset -2px 0 0 var(--gold)}
+tbody td{padding:6px 10px;border-bottom:1px solid #141e29;vertical-align:middle}
+tbody tr:nth-child(even){background:rgba(255,255,255,.012)}
+tbody tr.main-row{cursor:pointer}
+tbody tr.main-row:hover{background:var(--gold-dim)}
+tbody tr.expanded{background:rgba(200,167,90,.08)}
+td.title{white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis}
+td.title .chev{color:var(--faint);display:inline-block;width:14px;font-family:var(--mono)}
+td.title.empty{color:var(--faint)}
+.badge{display:inline-block;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;padding:2px 7px;border-radius:2px;border:1px solid var(--line-hi);color:var(--dim);white-space:nowrap}
+.badge.item_exchange{color:var(--gold);border-color:rgba(200,167,90,.35);background:rgba(200,167,90,.07)}
+.badge.auction{color:var(--cyan);border-color:rgba(127,212,239,.35);background:rgba(127,212,239,.07)}
+.badge.courier{color:var(--green);border-color:rgba(143,214,168,.35);background:rgba(143,214,168,.07)}
+.badge.loan{color:var(--amber);border-color:rgba(216,167,90,.35);background:rgba(216,167,90,.07)}
+td.loc{white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+td.loc .arrow{color:var(--faint);margin:0 5px}
+td.date{white-space:nowrap}
+.ratio{display:inline-block;min-width:62px;text-align:right;font-family:var(--mono);font-weight:600;padding:2px 8px;border-radius:2px;border:1px solid transparent}
+.ratio.good{color:var(--green);border-color:rgba(143,214,168,.35);background:rgba(143,214,168,.07)}
+.ratio.ok{color:var(--amber);border-color:rgba(216,167,90,.35);background:rgba(216,167,90,.07)}
+.ratio.bad{color:var(--red);border-color:rgba(224,106,106,.30);background:rgba(224,106,106,.06)}
+.detail-row>td{padding:0 10px 12px 10px;background:rgba(4,8,12,.65)}
+.detail{
+  border:1px solid var(--line);border-left:2px solid var(--gold);border-radius:2px;
+  padding:10px 12px;background:rgba(9,15,22,.9);
+}
+.detail-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:8px;font-size:11px;color:var(--dim);letter-spacing:.06em}
+.detail-head strong{color:var(--text);font-family:var(--head);text-transform:uppercase;letter-spacing:.14em;font-size:10px}
+.detail-head .num{font-family:var(--mono);color:var(--text)}
+.item-table{border-collapse:collapse;width:100%;min-width:0;font-size:11.5px}
+.item-table td{border:0;border-bottom:1px solid #141e29;padding:3px 8px 3px 0;vertical-align:middle}
+.item-table th{
+  position:static;background:transparent;border:0;border-bottom:1px solid var(--line);
+  padding:3px 8px 4px 0;color:var(--faint);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;
+  cursor:default;
+}
+.item-table .num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.item-table img{width:24px;height:24px;border-radius:2px;background:#04070c;border:1px solid var(--line);vertical-align:middle;margin-right:8px}
+.item-table .included{color:var(--green)}
+.item-table .wanted{color:var(--cyan)}
+.pager{display:flex;align-items:center;gap:12px;margin:12px 2px;font-size:12px;color:var(--dim);flex-wrap:wrap}
+.pager b{color:var(--text)}
+.legal{
+  margin-top:14px;padding-top:14px;border-top:1px solid var(--line);
+  font-size:10.5px;line-height:1.6;color:var(--faint);
+}
+@media (max-width:640px){
+  .filters .field.search input{width:100%}
+  #regionSel{max-width:100%}
+}
+</style>
+</head>
+<body>
+<div class="eve-bg" aria-hidden="true">
+  <img src="https://web.ccpgamescdn.com/aws/eveonline/images/FracturedSkies-bg.jpg?w=1920&q=75" alt="">
+  <video autoplay muted playsinline disablepictureinpicture disableremoteplayback preload="auto"
+    poster="https://web.ccpgamescdn.com/aws/eveonline/images/FracturedSkies-bg.jpg?w=1920&q=75">
+    <source src="https://web.ccpgamescdn.com/aws/eveonline/videos/FracturedSkies-WH.webm" type="video/webm">
+  </video>
+</div>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="../index.html">&#8592; EVE Tools</a>
+    <h1>Contracts — Public Market
+      <span class="sub">Public contracts by region. Click a row to inspect its items and compare them with Jita prices.</span>
+    </h1>
+  </div>
+
+  <section class="stats" id="stats" aria-label="Contract highlights">
+    <div class="stat"><span class="stat-label">Contracts loaded</span><span class="stat-value" id="statCount">—</span><span class="stat-sub" id="statCountSub"></span></div>
+    <div class="stat"><span class="stat-label">Item exchange offers</span><span class="stat-value" id="statExchange">—</span><span class="stat-sub" id="statExchangeSub"></span></div>
+    <div class="stat"><span class="stat-label">Total asking price</span><span class="stat-value" id="statAsk">—</span><span class="stat-sub" id="statAskSub"></span></div>
+    <div class="stat"><span class="stat-label">Best inspected deal</span><span class="stat-value" id="statDeal">—</span><span class="stat-sub" id="statDealSub"></span></div>
+  </section>
+
+  <section class="panel">
+    <div class="controls">
+      <div class="field">
+        <label for="regionSel">Region</label>
+        <select id="regionSel"><option value="">Loading regions…</option></select>
+      </div>
+      <div class="field">
+        <label for="typeSel">Contract type</label>
+        <select id="typeSel">
+          <option value="">All types</option>
+          <option value="item_exchange">Item exchange</option>
+          <option value="auction">Auction</option>
+          <option value="courier">Courier</option>
+          <option value="loan">Loan</option>
+          <option value="unknown">Unknown</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Valuation basis</label>
+        <div class="seg" role="group" aria-label="Valuation basis">
+          <button type="button" id="modeSell" aria-pressed="true">Sell value</button>
+          <button type="button" id="modeBuy" aria-pressed="false">Buy cost</button>
+        </div>
+      </div>
+      <label class="check" for="hideExpired">
+        <input type="checkbox" id="hideExpired" checked> Hide expired
+      </label>
+      <button type="button" class="btn" id="loadAll">Load all pages</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="filters">
+      <div class="field"><label for="fPriceMin">Price min</label><input type="number" id="fPriceMin" placeholder="min" min="0"></div>
+      <div class="field"><label for="fPriceMax">Price max</label><input type="number" id="fPriceMax" placeholder="max" min="0"></div>
+      <div class="field"><label for="fBuyoutMin">Buyout min</label><input type="number" id="fBuyoutMin" placeholder="min" min="0"></div>
+      <div class="field"><label for="fRewardMin">Reward min</label><input type="number" id="fRewardMin" placeholder="min" min="0"></div>
+      <div class="field search"><label for="fSearch">Search title / issuer / corp / location</label><input type="text" id="fSearch" placeholder="e.g. Jita, Skill, Raven…"></div>
+      <button type="button" class="btn ghost" id="clearFilters">Clear filters</button>
+    </div>
+  </section>
+
+  <div id="status" role="status" aria-live="polite">Loading regions…</div>
+
+  <div class="tablewrap">
+    <table id="contracts" aria-label="Public contracts">
+      <thead><tr id="headRow"></tr></thead>
+      <tbody id="bodyRows"></tbody>
+    </table>
+  </div>
+  <div class="pager">
+    <button type="button" class="btn ghost" id="prevPage">&#8592; Prev</button>
+    <span id="pageInfo"></span>
+    <button type="button" class="btn ghost" id="nextPage">Next &#8594;</button>
+  </div>
+
+  <footer class="legal">
+    EVE Online and the EVE logo are the registered trademarks of CCP hf. All rights are reserved worldwide.
+    All other trademarks are the property of their respective owners. EVE Online, the EVE logo, EVE and all
+    associated logos and designs are the intellectual property of CCP hf. All artwork, screenshots, characters,
+    vehicles, storylines, world facts or other recognizable features of the intellectual property relating to
+    these trademarks are likewise the intellectual property of CCP hf. CCP hf. has granted permission to
+    fuzzwork.co.uk to use EVE Online and all associated logos and designs for promotional and information purposes
+    on its website but does not endorse, and is not in any way affiliated with, fuzzwork.co.uk. CCP is in no way
+    responsible for the content on or functioning of this website, nor can it be liable for any damage arising from
+    the use of this website.
+  </footer>
+</div>
+
+<script>
+"use strict";
+const ESI = "https://esi.evetech.net/latest";
+const NAMES_URL = ESI + "/universe/names/?datasource=tranquility";
+const REGION_URL = ESI + "/universe/regions/?datasource=tranquility";
+const AGG = "https://market.fuzzwork.co.uk/aggregates/";
+const FORGE = 10000002;
+const PAGE_SIZE = 100;
+const BATCH = 1000;
+const PRICE_BATCH = 200;
+const SETTINGS_KEY = "evetools.contracts.settings.v1";
+const NAME_KEY = "evetools.contracts.names.v1";
+const PRICE_KEY = "evetools.contracts.prices.v1";
+const REGION_KEY = "evetools.contracts.regions.v1";
+const NAME_TTL = 7 * 24 * 3600 * 1000;
+const PRICE_TTL = 60 * 60 * 1000;
+const REGION_TTL = 7 * 24 * 3600 * 1000;
+const TYPE_LABEL = {
+  item_exchange: "Item exchange",
+  auction: "Auction",
+  courier: "Courier",
+  loan: "Loan",
+  unknown: "Unknown"
+};
+
+const $ = (id) => document.getElementById(id);
+const regionSel = $("regionSel"), typeSel = $("typeSel"), hideExpired = $("hideExpired");
+const statusEl = $("status"), headRow = $("headRow"), bodyRows = $("bodyRows"), pageInfo = $("pageInfo");
+const loadAllBtn = $("loadAll");
+
+const state = {
+  regions: [],
+  regionId: FORGE,
+  mode: "sell",
+  offers: [],
+  filtered: [],
+  sortKey: "price",
+  sortDir: -1,
+  order: null,
+  page: 0,
+  loading: 0,
+  expanded: null,
+  detailCache: new Map(),
+  failures: 0
+};
+
+const regionCache = new Map();
+const nameCache = new Map();
+const priceCache = new Map();
+
+const numFmt = new Intl.NumberFormat("en-US");
+const num2Fmt = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt0 = (v) => (v == null || !isFinite(v) ? "—" : numFmt.format(Math.round(v)));
+const fmt2 = (v) => (v == null || !isFinite(v) ? "—" : num2Fmt.format(v));
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+
+function chunk(arr, size) {
+  const out = [];
+  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  return out;
+}
+
+async function pool(items, limit, fn, onStep) {
+  const results = new Array(items.length);
+  let next = 0, done = 0;
+  async function worker() {
+    while (next < items.length) {
+      const i = next++;
+      try { results[i] = { ok: true, value: await fn(items[i]) }; }
+      catch (err) { results[i] = { ok: false, error: err }; }
+      done++;
+      if (onStep) onStep(done, items.length);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
+async function fetchJSON(url, opts) {
+  const res = await fetchRetry(url, opts || { headers: { Accept: "application/json" } });
+  if (!res.ok) {
+    let msg = "HTTP " + res.status;
+    try { const j = await res.json(); if (j && j.error) msg = j.error; } catch (e) {}
+    throw new Error(msg);
+  }
+  return { data: await res.json(), res: res };
+}
+
+async function fetchRetry(url, opts) {
+  let last = null;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const res = await fetch(url, opts);
+    if (res.status === 420 || res.status === 429 || res.status >= 500) {
+      last = res;
+      if (attempt < 3) {
+        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+        continue;
+      }
+    }
+    return res;
+  }
+  return last;
+}
+
+function readCache(key, ttl) {
+  try {
+    const c = JSON.parse(localStorage.getItem(key) || "null");
+    if (c && typeof c.at === "number" && Date.now() - c.at < ttl) return c.data;
+  } catch (e) {}
+  return null;
+}
+
+function writeCache(key, data) {
+  try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), data: data })); }
+  catch (e) {}
+}
+
+function setStatus(html, isError) {
+  statusEl.classList.toggle("error", Boolean(isError));
+  statusEl.innerHTML = html;
+}
+
+function progress(done, total, label) {
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  setStatus(esc(label) + " — <b>" + done + "/" + total + "</b><div class=\"bar\"><i style=\"width:" + pct + "%\"></i></div>");
+}
+
+function shortDate(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return "—";
+  return d.toISOString().slice(0, 16).replace("T", " ");
+}
+
+function regionName(id) {
+  return nameCache.get(id) || ("Region #" + id);
+}
+
+function entityName(id) {
+  if (!id) return "—";
+  return nameCache.get(id) || ("#" + id);
+}
+
+function enrich(c, regionId) {
+  return Object.assign({}, c, {
+    regionId: regionId,
+    issueTime: Date.parse(c.date_issued),
+    expireTime: Date.parse(c.date_expired)
+  });
+}
+
+async function resolveBatch(batch) {
+  const res = await fetchRetry(NAMES_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(batch)
+  });
+  if ((res.status === 400 || res.status === 404) && batch.length > 1) {
+    const mid = Math.ceil(batch.length / 2);
+    const [a, b] = await Promise.all([resolveBatch(batch.slice(0, mid)), resolveBatch(batch.slice(mid))]);
+    return a.concat(b);
+  }
+  if (res.status === 400 || res.status === 404) return [];
+  if (!res.ok) throw new Error("ESI HTTP " + res.status);
+  return res.json();
+}
+
+async function resolveNames(ids, gen) {
+  const wanted = [];
+  const seen = new Set();
+  for (const raw of ids) {
+    const id = Number(raw);
+    if (!id || seen.has(id) || nameCache.has(id)) continue;
+    seen.add(id);
+    wanted.push(id);
+  }
+  if (!wanted.length) return;
+  const batches = chunk(wanted, BATCH);
+  const results = await pool(batches, 3, resolveBatch,
+    (done, total) => { if (gen === state.loading) progress(done, total, "Resolving names"); });
+  if (gen !== state.loading) throw new Error("stale");
+  let changed = false;
+  for (const r of results) {
+    if (!r.ok) continue;
+    for (const item of r.value) {
+      if (item && item.id && item.name) { nameCache.set(item.id, item.name); changed = true; }
+    }
+  }
+  if (changed) {
+    writeCache(NAME_KEY, Object.fromEntries(nameCache));
+    if (gen === state.loading) applyView();
+  }
+}
+
+function entityIds(o) {
+  return [o.issuer_id, o.issuer_corporation_id, o.start_location_id, o.end_location_id];
+}
+
+async function fetchPage(regionId, page, gen) {
+  const url = ESI + "/contracts/public/" + regionId + "/?datasource=tranquility&page=" + page;
+  const out = await fetchJSON(url);
+  if (gen !== state.loading) throw new Error("stale");
+  const pages = Math.max(1, Number(out.res.headers.get("x-pages")) || 1);
+  const rows = (Array.isArray(out.data) ? out.data : []).map((o) => enrich(o, regionId));
+  return { rows: rows, pages: pages };
+}
+
+async function ensureRegion(regionId, allPages, gen) {
+  let reg = regionCache.get(regionId);
+  if (!reg) {
+    setStatus("Loading contracts in " + esc(regionName(regionId)) + "…");
+    const first = await fetchPage(regionId, 1, gen);
+    reg = { rows: new Map(), pages: first.pages, full: first.pages <= 1 };
+    for (const o of first.rows) reg.rows.set(o.contract_id, o);
+    regionCache.set(regionId, reg);
+  }
+  if (allPages && !reg.full) {
+    const pages = [];
+    for (let p = 2; p <= reg.pages; p++) pages.push(p);
+    progress(0, pages.length, "Loading all contract pages");
+    const results = await pool(pages, 4, (p) => fetchPage(regionId, p, gen),
+      (done, total) => { if (gen === state.loading) progress(done, total, "Loading all contract pages"); });
+    if (gen !== state.loading) throw new Error("stale");
+    let failed = 0;
+    results.forEach((r, i) => {
+      if (r.ok) {
+        for (const o of r.value.rows) reg.rows.set(o.contract_id, o);
+      } else failed++;
+    });
+    state.failures = failed;
+    reg.full = failed === 0;
+  }
+  return reg;
+}
+
+async function reload(allPages) {
+  const gen = ++state.loading;
+  state.expanded = null;
+  loadAllBtn.disabled = true;
+  loadAllBtn.textContent = allPages ? "Loading…" : "Load all pages";
+  try {
+    const reg = await ensureRegion(state.regionId, Boolean(allPages), gen);
+    if (gen !== state.loading) return;
+    state.offers = Array.from(reg.rows.values());
+    state.page = 0;
+    const fails = state.failures;
+    state.failures = 0;
+    applyView(fails ? " <span>(" + fails + " page" + (fails === 1 ? "" : "s") + " failed to load)</span>" : "");
+    resolveNames(state.offers.flatMap(entityIds), gen).catch(() => {});
+  } catch (err) {
+    if (gen !== state.loading || String(err && err.message) === "stale") return;
+    setStatus("Could not load contracts: " + esc(err.message || err), true);
+  } finally {
+    if (gen === state.loading) {
+      loadAllBtn.disabled = false;
+      const reg = regionCache.get(state.regionId);
+      loadAllBtn.textContent = reg && reg.full ? "All pages loaded" : "Load all pages";
+      loadAllBtn.disabled = Boolean(reg && reg.full);
+    }
+  }
+}
+
+function readFilters() {
+  const num = (id) => {
+    const v = $(id).value.trim();
+    return v === "" ? null : parseFloat(v);
+  };
+  return {
+    type: typeSel.value,
+    priceMin: num("fPriceMin"), priceMax: num("fPriceMax"),
+    buyoutMin: num("fBuyoutMin"), rewardMin: num("fRewardMin"),
+    q: $("fSearch").value.trim().toLowerCase(),
+    hideExpired: hideExpired.checked
+  };
+}
+
+function inspected(o) {
+  const items = state.detailCache.get(o.contract_id);
+  if (!items) return null;
+  let value = 0, cost = 0, priced = 0;
+  for (const it of items) {
+    const p = priceCache.get(it.type_id);
+    if (!p) continue;
+    const v = state.mode === "sell" ? p.sell : p.buy;
+    if (v == null || !isFinite(v)) continue;
+    priced++;
+    if (it.is_included) value += v * it.quantity;
+    else cost += v * it.quantity;
+  }
+  const basis = state.mode === "sell" ? value : cost;
+  const denom = o.type === "auction" && o.buyout > 0 ? o.buyout : o.price;
+  const ratio = denom > 0 && priced > 0 ? basis / denom : null;
+  return { value: value, cost: cost, priced: priced, ratio: ratio, count: items.length };
+}
+
+function dealClass(v) {
+  if (v == null || !isFinite(v)) return "bad";
+  if (state.mode === "sell") return v >= 1.15 ? "good" : (v >= 0.9 ? "ok" : "bad");
+  return v <= 0.85 ? "good" : (v <= 1.1 ? "ok" : "bad");
+}
+
+function columns() {
+  return [
+    { key: "title", label: "Title", get: (o) => o.title || "" },
+    { key: "type", label: "Type", get: (o) => TYPE_LABEL[o.type] || o.type },
+    { key: "price", label: "Price (ISK)", num: true, get: (o) => o.price, fmt: fmt2 },
+    { key: "buyout", label: "Buyout", num: true, get: (o) => o.buyout, fmt: fmt2 },
+    { key: "reward", label: "Reward", num: true, get: (o) => o.reward, fmt: fmt2 },
+    { key: "collateral", label: "Collateral", num: true, get: (o) => o.collateral, fmt: fmt2 },
+    { key: "volume", label: "Volume", num: true, get: (o) => o.volume, fmt: fmt0 },
+    { key: "issuer", label: "Issuer", get: (o) => entityName(o.issuer_id) },
+    { key: "corp", label: "Corporation", get: (o) => entityName(o.issuer_corporation_id) },
+    { key: "location", label: "Location", get: (o) => entityName(o.start_location_id) },
+    { key: "issued", label: "Issued", get: (o) => shortDate(o.date_issued) },
+    { key: "expires", label: "Expires", get: (o) => shortDate(o.date_expired) },
+    { key: "deal", label: "Deal", num: true, get: (o) => { const d = inspected(o); return d ? d.ratio : null; }, fmt: (v) => (v == null ? "—" : num2Fmt.format(v) + "×") }
+  ];
+}
+
+function orderedColumns() {
+  const cols = columns();
+  if (!Array.isArray(state.order) || !state.order.length) return cols;
+  const byKey = new Map(cols.map((c) => [c.key, c]));
+  const out = [];
+  for (const k of state.order) {
+    if (byKey.has(k)) { out.push(byKey.get(k)); byKey.delete(k); }
+  }
+  for (const c of cols) if (byKey.has(c.key)) out.push(c);
+  return out;
+}
+
+function moveColumn(from, to, after) {
+  const order = orderedColumns().map((c) => c.key).filter((k) => k !== from);
+  let i = order.indexOf(to);
+  if (i === -1) return;
+  if (after) i++;
+  order.splice(i, 0, from);
+  state.order = order;
+  persist();
+  renderHead();
+  renderPage();
+}
+
+function applyView(extraStatus) {
+  const f = readFilters();
+  let rows = state.offers;
+  if (f.type) rows = rows.filter((o) => o.type === f.type);
+  if (f.hideExpired) rows = rows.filter((o) => !(o.expireTime < Date.now()));
+  rows = rows.filter((o) => {
+    if (f.priceMin != null && !(o.price >= f.priceMin)) return false;
+    if (f.priceMax != null && !(o.price <= f.priceMax)) return false;
+    if (f.buyoutMin != null && !(o.buyout >= f.buyoutMin)) return false;
+    if (f.rewardMin != null && !(o.reward >= f.rewardMin)) return false;
+    if (f.q) {
+      const hay = [o.title, entityName(o.issuer_id), entityName(o.issuer_corporation_id),
+        entityName(o.start_location_id), entityName(o.end_location_id), o.type].join(" ").toLowerCase();
+      if (!hay.includes(f.q)) return false;
+    }
+    return true;
+  });
+
+  const col = columns().find((c) => c.key === state.sortKey) || columns()[0];
+  const dir = state.sortDir;
+  rows = rows.slice().sort((a, b) => {
+    const va = col.get(a), vb = col.get(b);
+    if (typeof va === "string" || typeof vb === "string") {
+      return dir * String(va == null ? "" : va).localeCompare(String(vb == null ? "" : vb));
+    }
+    const na = (va == null || isNaN(va)) ? -Infinity : va;
+    const nb = (vb == null || isNaN(vb)) ? -Infinity : vb;
+    return dir * (na - nb);
+  });
+  state.filtered = rows;
+
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  if (state.page >= pages) state.page = pages - 1;
+  renderHead();
+  renderPage();
+  renderStats(rows);
+
+  const reg = regionCache.get(state.regionId);
+  const scope = "<b>" + esc(regionName(state.regionId)) + "</b>";
+  const load = reg ? " · " + numFmt.format(reg.rows.size) + " loaded" +
+    (reg.full ? "" : " of " + numFmt.format(reg.pages ? reg.pages * 1000 : 0)) : "";
+  setStatus(scope + load + " — <b>" + numFmt.format(rows.length) + "</b> of " +
+    numFmt.format(state.offers.length) + " contracts shown" +
+    (f.hideExpired ? " · active only" : "") + (extraStatus || ""));
+}
+
+function renderStats(rows) {
+  let exchange = 0, auction = 0, courier = 0, ask = 0, best = null;
+  for (const o of rows) {
+    if (o.type === "item_exchange") exchange++;
+    else if (o.type === "auction") auction++;
+    else if (o.type === "courier") courier++;
+    ask += o.price || 0;
+    const d = inspected(o);
+    if (d && d.ratio != null && (!best || d.ratio > best.ratio)) best = { ratio: d.ratio, o: o };
+  }
+  const reg = regionCache.get(state.regionId);
+  const set = (vId, sId, value, sub, title, tone) => {
+    const el = $(vId);
+    el.innerHTML = value;
+    el.title = title || "";
+    el.classList.toggle("tone-good", tone === "good");
+    el.classList.toggle("tone-bad", tone === "bad");
+    $(sId).textContent = sub || "";
+    $(sId).title = sub || "";
+  };
+  set("statCount", "statCountSub", "<span class=\"num\">" + fmt0(state.offers.length) + "</span>",
+    reg ? (reg.full ? "all pages" : "first page of " + reg.pages) : "",
+    "Contracts loaded for this region");
+  set("statExchange", "statExchangeSub", "<span class=\"num\">" + fmt0(exchange) + "</span>",
+    fmt0(auction) + " auctions · " + fmt0(courier) + " couriers",
+    "Item exchange contracts in the current view");
+  set("statAsk", "statAskSub", "<span class=\"num\">" + fmt0(ask) + "</span> ISK",
+    "sum of asking prices in view", "Total asking price over the filtered contracts");
+  if (best) {
+    set("statDeal", "statDealSub", "<span class=\"num\">" + num2Fmt.format(best.ratio) + "×</span>",
+      (best.o.title || ("Contract #" + best.o.contract_id)),
+      "Best value-to-price ratio among inspected contracts", dealClass(best.ratio));
+  } else {
+    set("statDeal", "statDealSub", "—", "click a row to price its items", "Best inspected deal");
+  }
+}
+
+function renderHead() {
+  const cols = orderedColumns();
+  headRow.innerHTML = cols.map((c) => {
+    const arrow = c.key === state.sortKey
+      ? " <span class=\"arrow\">" + (state.sortDir === 1 ? "▲" : "▼") + "</span>" : "";
+    return "<th draggable=\"true\" data-key=\"" + c.key + "\" class=\"" + (c.num ? "num" : "") +
+      "\" title=\"Drag to reorder · click to sort by " + esc(c.label) + "\">" + esc(c.label) + arrow + "</th>";
+  }).join("");
+  let dragKey = null;
+  headRow.querySelectorAll("th").forEach((th) => {
+    const k = th.getAttribute("data-key");
+    th.addEventListener("click", () => {
+      if (state.sortKey === k) state.sortDir *= -1;
+      else { state.sortKey = k; state.sortDir = (k === "title" || k === "issuer" || k === "corp" || k === "location" || k === "type") ? 1 : -1; }
+      state.page = 0;
+      applyView();
+    });
+    th.addEventListener("dragstart", (e) => {
+      dragKey = k;
+      e.dataTransfer.effectAllowed = "move";
+      try { e.dataTransfer.setData("text/plain", k); } catch (err) {}
+      th.classList.add("dragging");
+    });
+    th.addEventListener("dragend", () => {
+      dragKey = null;
+      headRow.querySelectorAll("th").forEach((t) => t.classList.remove("dragging", "drop-before", "drop-after"));
+    });
+    th.addEventListener("dragover", (e) => {
+      if (!dragKey || dragKey === k) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      const r = th.getBoundingClientRect();
+      const after = (e.clientX - r.left) > r.width / 2;
+      th.classList.toggle("drop-before", !after);
+      th.classList.toggle("drop-after", after);
+      th._dropAfter = after;
+    });
+    th.addEventListener("dragleave", () => th.classList.remove("drop-before", "drop-after"));
+    th.addEventListener("drop", (e) => {
+      e.preventDefault();
+      let from = dragKey;
+      if (!from) { try { from = e.dataTransfer.getData("text/plain"); } catch (err) { from = null; } }
+      if (!from || from === k) return;
+      moveColumn(from, k, th._dropAfter === true);
+    });
+  });
+}
+
+function detailHTML(o) {
+  const items = state.detailCache.get(o.contract_id);
+  if (!items) return "<div class=\"detail\"><div class=\"detail-head\"><strong>Items</strong> Loading…</div></div>";
+  const d = inspected(o);
+  let rows = "";
+  for (const it of items) {
+    const p = priceCache.get(it.type_id);
+    const unit = p ? (state.mode === "sell" ? p.sell : p.buy) : null;
+    const ic = it.type_id;
+    const name = entityName(ic);
+    const icon = "https://images.evetech.net/types/" + encodeURIComponent(ic) +
+      (/blueprint/i.test(name) ? "/bp?size=32" : "/icon?size=32");
+    const value = unit == null || !isFinite(unit) ? "—" : fmt2(unit * it.quantity);
+    rows += "<tr><td><img loading=\"lazy\" width=\"24\" height=\"24\" alt=\"\" onerror=\"this.style.display='none'\" src=\"" + icon + "\">" + esc(name) + "</td>" +
+      "<td class=\"num\">" + fmt0(it.quantity) + "</td>" +
+      "<td class=\"" + (it.is_included ? "included" : "wanted") + "\">" + (it.is_included ? "Included" : "Wanted") + "</td>" +
+      "<td class=\"num\">" + value + "</td></tr>";
+  }
+  let head = "<div class=\"detail-head\"><strong>Items</strong> <span class=\"num\">" + items.length + "</span>";
+  if (d && d.ratio != null) {
+    head += "<span class=\"ratio " + dealClass(d.ratio) + "\">" + num2Fmt.format(d.ratio) + "×</span>";
+  }
+  if (d) {
+    head += "<span>Included " + fmt2(d.value) + " ISK · Wanted " + fmt2(d.cost) + " ISK · " + d.priced + " priced</span>";
+  } else if (o.type === "courier") {
+    head += "<span>Courier reward " + fmt2(o.reward) + " ISK · collateral " + fmt2(o.collateral) + " ISK</span>";
+  }
+  head += "</div>";
+  if (!items.length) head += "<div style=\"color:var(--dim)\">No public item list for this contract.</div>";
+  return "<div class=\"detail\">" + head +
+    (items.length ? "<table class=\"item-table\"><thead><tr><th>Item</th><th class=\"num\">Qty</th><th>Side</th><th class=\"num\">Jita " +
+      (state.mode === "sell" ? "sell value" : "buy cost") + "</th></tr></thead><tbody>" + rows + "</tbody></table>" : "") +
+    "</div>";
+}
+
+function renderPage() {
+  const rows = state.filtered;
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const start = state.page * PAGE_SIZE;
+  const slice = rows.slice(start, start + PAGE_SIZE);
+  const cols = orderedColumns();
+  let html = "";
+  for (const o of slice) {
+    const open = state.expanded === o.contract_id;
+    html += "<tr class=\"main-row" + (open ? " expanded" : "") + "\" data-id=\"" + o.contract_id + "\">";
+    for (const c of cols) {
+      const v = c.get(o);
+      if (c.key === "title") {
+        html += "<td class=\"title" + (o.title ? "" : " empty") + "\"><span class=\"chev\">" + (open ? "▾" : "▸") +
+          "</span>" + esc(o.title || "(no title)") + "</td>";
+      } else if (c.key === "type") {
+        html += "<td><span class=\"badge " + esc(o.type) + "\">" + esc(TYPE_LABEL[o.type] || o.type) + "</span></td>";
+      } else if (c.key === "location") {
+        html += "<td class=\"loc\">" + esc(entityName(o.start_location_id)) +
+          (o.type === "courier" ? "<span class=\"arrow\">→</span>" + esc(entityName(o.end_location_id)) : "") + "</td>";
+      } else if (c.key === "deal") {
+        const d = inspected(o);
+        html += "<td class=\"num\">" + (d && d.ratio != null
+          ? "<span class=\"ratio " + dealClass(d.ratio) + "\">" + num2Fmt.format(d.ratio) + "×</span>" : "—") + "</td>";
+      } else if (c.key === "issued" || c.key === "expires") {
+        html += "<td class=\"date\">" + esc(shortDate(o[c.key === "issued" ? "date_issued" : "date_expired"])) + "</td>";
+      } else {
+        html += "<td class=\"" + (c.num ? "num" : "") + "\">" + esc(c.fmt ? c.fmt(v) : (v == null || v === "" ? "—" : v)) + "</td>";
+      }
+    }
+    html += "</tr>";
+    if (open) html += "<tr class=\"detail-row\"><td colspan=\"" + cols.length + "\">" + detailHTML(o) + "</td></tr>";
+  }
+  bodyRows.innerHTML = html || "<tr><td colspan=\"" + cols.length + "\" style=\"text-align:center;color:var(--dim);padding:24px\">No contracts match the current filters.</td></tr>";
+  pageInfo.innerHTML = rows.length
+    ? "Page <b>" + (state.page + 1) + "</b> of <b>" + pages + "</b> · rows " +
+      numFmt.format(start + 1) + "–" + numFmt.format(Math.min(start + PAGE_SIZE, rows.length)) +
+      " of <b>" + numFmt.format(rows.length) + "</b>"
+    : "No rows";
+  $("prevPage").disabled = state.page <= 0;
+  $("nextPage").disabled = state.page >= pages - 1;
+}
+
+async function loadPrices(items, gen) {
+  const wanted = [];
+  const seen = new Set();
+  for (const it of items) {
+    const id = Number(it.type_id);
+    if (id && !seen.has(id) && !priceCache.has(id)) { seen.add(id); wanted.push(id); }
+  }
+  if (!wanted.length) return;
+  const batches = chunk(wanted, PRICE_BATCH);
+  const results = await pool(batches, 3, async (batch) => {
+    const out = await fetchJSON(AGG + "?region=10000002&types=" + batch.join(","));
+    return { ids: batch, data: out.data };
+  }, (done, total) => { if (gen === state.loading) progress(done, total, "Loading Jita prices"); });
+  if (gen !== state.loading) throw new Error("stale");
+  let changed = false;
+  for (const r of results) {
+    if (!r.ok) continue;
+    for (const id of r.value.ids) {
+      if (priceCache.has(id)) continue;
+      const row = r.value.data[String(id)];
+      const sell = row && row.sell && row.sell.percentile != null ? Number(row.sell.percentile) : NaN;
+      const buy = row && row.buy && row.buy.percentile != null ? Number(row.buy.percentile) : NaN;
+      priceCache.set(id, { sell: sell > 0 ? sell : null, buy: buy > 0 ? buy : null });
+      changed = true;
+    }
+  }
+  if (changed) writeCache(PRICE_KEY, Object.fromEntries(priceCache));
+}
+
+async function toggleRow(id) {
+  if (state.expanded === id) { state.expanded = null; renderPage(); return; }
+  state.expanded = id;
+  const gen = state.loading;
+  const o = state.offers.find((x) => x.contract_id === id);
+  if (!o) return;
+  if (!state.detailCache.has(id)) {
+    if (o.type === "courier" || o.type === "loan" || o.type === "unknown") {
+      state.detailCache.set(id, []);
+    } else {
+      renderPage();
+      try {
+        const out = await fetchJSON(ESI + "/contracts/public/items/" + id + "/?datasource=tranquility");
+        if (gen !== state.loading) return;
+        state.detailCache.set(id, Array.isArray(out.data) ? out.data : []);
+        await resolveNames(state.detailCache.get(id).map((it) => it.type_id), gen);
+        await loadPrices(state.detailCache.get(id), gen);
+      } catch (err) {
+        if (gen !== state.loading) return;
+        if (String(err.message) === "HTTP 404") state.detailCache.set(id, []);
+        else setStatus("Could not load contract items: " + esc(err.message || err), true);
+      }
+    }
+  }
+  if (gen === state.loading) { applyView(); }
+  const el = bodyRows.querySelector("tr[data-id=\"" + id + "\"]");
+  if (el) el.scrollIntoView({ block: "nearest" });
+}
+
+function persist() {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+      regionId: state.regionId, mode: state.mode, hideExpired: hideExpired.checked, order: state.order || null
+    }));
+  } catch (e) {}
+}
+
+function restore() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
+    if (s.regionId) state.regionId = Number(s.regionId) || FORGE;
+    if (s.mode === "sell" || s.mode === "buy") state.mode = s.mode;
+    if (typeof s.hideExpired === "boolean") hideExpired.checked = s.hideExpired;
+    if (Array.isArray(s.order) && s.order.length) state.order = s.order.filter((k) => typeof k === "string");
+    const names = readCache(NAME_KEY, NAME_TTL);
+    if (names) for (const [k, v] of Object.entries(names)) nameCache.set(Number(k), v);
+    const prices = readCache(PRICE_KEY, PRICE_TTL);
+    if (prices) for (const [k, v] of Object.entries(prices)) priceCache.set(Number(k), v);
+  } catch (e) {}
+}
+
+async function init() {
+  restore();
+  $("modeSell").setAttribute("aria-pressed", String(state.mode === "sell"));
+  $("modeBuy").setAttribute("aria-pressed", String(state.mode === "buy"));
+  try {
+    let ids = readCache(REGION_KEY, REGION_TTL);
+    if (!Array.isArray(ids) || !ids.length) {
+      const out = await fetchJSON(REGION_URL);
+      ids = out.data;
+      writeCache(REGION_KEY, ids);
+    }
+    try { await resolveNames(ids, state.loading); } catch (e) {}
+    state.regions = ids.slice().sort((a, b) => regionName(a).localeCompare(regionName(b)));
+    regionSel.innerHTML = state.regions.map((id) =>
+      "<option value=\"" + id + "\">" + esc(regionName(id)) + "</option>").join("");
+    if (!state.regions.includes(state.regionId)) state.regionId = FORGE;
+    regionSel.value = String(state.regionId);
+    await reload(false);
+  } catch (err) {
+    setStatus("Could not load the region list: " + esc(err.message || err), true);
+  }
+}
+
+regionSel.addEventListener("change", () => {
+  state.regionId = Number(regionSel.value);
+  state.sortKey = "price";
+  state.sortDir = -1;
+  persist();
+  reload(false);
+});
+typeSel.addEventListener("change", () => { state.page = 0; applyView(); });
+loadAllBtn.addEventListener("click", () => reload(true));
+$("modeSell").addEventListener("click", () => {
+  state.mode = "sell";
+  $("modeSell").setAttribute("aria-pressed", "true");
+  $("modeBuy").setAttribute("aria-pressed", "false");
+  persist();
+  state.page = 0;
+  applyView();
+});
+$("modeBuy").addEventListener("click", () => {
+  state.mode = "buy";
+  $("modeBuy").setAttribute("aria-pressed", "true");
+  $("modeSell").setAttribute("aria-pressed", "false");
+  persist();
+  state.page = 0;
+  applyView();
+});
+hideExpired.addEventListener("change", () => { persist(); state.page = 0; applyView(); });
+for (const id of ["fPriceMin", "fPriceMax", "fBuyoutMin", "fRewardMin", "fSearch"]) {
+  $(id).addEventListener("input", () => { state.page = 0; applyView(); });
+}
+$("clearFilters").addEventListener("click", () => {
+  for (const id of ["fPriceMin", "fPriceMax", "fBuyoutMin", "fRewardMin", "fSearch"]) $(id).value = "";
+  typeSel.value = "";
+  state.page = 0;
+  applyView();
+});
+$("prevPage").addEventListener("click", () => { if (state.page > 0) { state.page--; renderPage(); } });
+$("nextPage").addEventListener("click", () => {
+  if ((state.page + 1) * PAGE_SIZE < state.filtered.length) { state.page++; renderPage(); }
+});
+bodyRows.addEventListener("click", (e) => {
+  const tr = e.target.closest("tr[data-id]");
+  if (tr) toggleRow(Number(tr.getAttribute("data-id")));
+});
+
+init();
+</script>
+</body>
+</html>
