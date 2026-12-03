@@ -152,7 +152,7 @@ h1 .sub{display:block;font-size:12px;color:var(--dim);font-weight:400;margin-top
 .btn.ghost{background:transparent;border-color:var(--line);color:var(--dim);font-weight:400}
 .btn.ghost:hover{color:var(--text);border-color:var(--dim);box-shadow:none}
 .btn:disabled{opacity:.35;cursor:default;box-shadow:none}
-.copy-items{padding:4px 8px;font-size:10px;white-space:nowrap}
+.copy-items,.copy-id{padding:4px 8px;font-size:10px;white-space:nowrap}
 #status{font-size:12px;color:var(--dim);margin:10px 0;min-height:20px;letter-spacing:.02em}
 #status .bar{height:8px;background:#101922;margin-top:8px;overflow:hidden;width:100%;border:1px solid var(--line);border-radius:3px}
 #status .bar i{display:block;height:100%;background:var(--cyan);width:0;transition:width .2s;box-shadow:0 0 6px rgba(127,212,239,.6)}
@@ -187,7 +187,7 @@ td.title.empty{color:var(--faint)}
 td.loc{white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
 td.loc .arrow{color:var(--faint);margin:0 5px}
 td.date{white-space:nowrap}
-.ratio{display:inline-block;min-width:62px;text-align:right;font-family:var(--mono);font-weight:600;padding:2px 8px;border-radius:2px;border:1px solid transparent}
+.ratio{display:inline-block;text-align:center;white-space:nowrap;font-family:var(--mono);font-weight:600;padding:2px 8px;border-radius:2px;border:1px solid transparent}
 .ratio.good{color:var(--green);border-color:rgba(143,214,168,.35);background:rgba(143,214,168,.07)}
 .ratio.ok{color:var(--amber);border-color:rgba(216,167,90,.35);background:rgba(216,167,90,.07)}
 .ratio.bad{color:var(--red);border-color:rgba(224,106,106,.30);background:rgba(224,106,106,.06)}
@@ -242,7 +242,7 @@ td.date{white-space:nowrap}
     <div class="stat"><span class="stat-label">Contracts loaded</span><span class="stat-value" id="statCount">—</span><span class="stat-sub" id="statCountSub"></span></div>
     <div class="stat"><span class="stat-label">Item exchange offers</span><span class="stat-value" id="statExchange">—</span><span class="stat-sub" id="statExchangeSub"></span></div>
     <div class="stat"><span class="stat-label">Total asking price</span><span class="stat-value" id="statAsk">—</span><span class="stat-sub" id="statAskSub"></span></div>
-    <div class="stat"><span class="stat-label">Best inspected deal</span><span class="stat-value" id="statDeal">—</span><span class="stat-sub" id="statDealSub"></span></div>
+    <div class="stat"><span class="stat-label">Best deal</span><span class="stat-value" id="statDeal">—</span><span class="stat-sub" id="statDealSub"></span></div>
   </section>
 
   <section class="panel">
@@ -268,6 +268,12 @@ td.date{white-space:nowrap}
       </div>
       <label class="check" for="hideExpired">
         <input type="checkbox" id="hideExpired" checked> Hide expired
+      </label>
+      <label class="check" for="hideCapitals" title="Hide contracts offering capital ships (titans, dreadnoughts, carriers, supercarriers, freighters, jump freighters, Rorquals)">
+        <input type="checkbox" id="hideCapitals"> Hide capitals
+      </label>
+      <label class="check" for="hideShips" title="Hide contracts offering any ship hull">
+        <input type="checkbox" id="hideShips"> Hide ships
       </label>
       <button type="button" class="btn" id="loadAll">Load all pages</button>
     </div>
@@ -316,15 +322,40 @@ import { readParquet } from "../js/parquet-client.js";
 const DATA = "../data/";
 const FORGE = 10000002;
 const PAGE_SIZE = 100;
-const SETTINGS_KEY = "evetools.contracts.settings.v2";
+const SETTINGS_KEY = "evetools.contracts.settings.v3";
 const TYPE_LABEL = {
   item_exchange: "Item exchange",
   auction: "Auction"
 };
 const ALLOWED_TYPES = new Set(Object.keys(TYPE_LABEL));
+const CAPITAL_GROUPS = new Set([30, 485, 513, 547, 659, 883, 902]);
+const SHIP_GROUPS = new Set([
+  25, 26, 27, 28, 29, 30, 31, 237, 324, 358, 380, 381, 419, 420, 463, 485, 513,
+  540, 541, 543, 547, 659, 830, 831, 832, 833, 834, 883, 893, 894, 898, 900, 902,
+  906, 941, 963, 1022, 1201, 1202, 1283, 1305, 1527, 1534, 1538, 1972, 2001,
+  4594, 4902, 5087, 5120
+]);
+const BLUEPRINT_GROUPS = new Set([
+  104, 105, 106, 107, 108, 109, 110, 111, 118, 119, 120, 121, 123, 126, 127, 128,
+  129, 130, 131, 132, 133, 134, 135, 136, 137, 139, 140, 141, 142, 143, 145, 147,
+  148, 151, 152, 154, 156, 157, 158, 160, 161, 162, 163, 165, 166, 167, 168, 169,
+  170, 172, 174, 175, 176, 177, 178, 218, 223, 224, 296, 342, 343, 344, 345, 346,
+  347, 348, 349, 350, 352, 356, 360, 371, 400, 401, 408, 410, 447, 477, 478, 486,
+  487, 489, 490, 503, 504, 516, 525, 532, 535, 537, 643, 651, 718, 722, 723, 724,
+  725, 726, 727, 787, 841, 853, 854, 855, 856, 857, 858, 859, 860, 870, 871, 888,
+  889, 890, 891, 912, 914, 915, 917, 918, 944, 945, 965, 973, 996, 1013, 1045,
+  1046, 1048, 1123, 1137, 1139, 1142, 1143, 1144, 1145, 1146, 1147, 1151, 1152,
+  1155, 1157, 1160, 1162, 1190, 1191, 1197, 1200, 1222, 1224, 1227, 1239, 1267,
+  1268, 1269, 1270, 1277, 1293, 1294, 1295, 1309, 1317, 1318, 1397, 1399, 1461,
+  1462, 1542, 1543, 1679, 1703, 1707, 1708, 1709, 1718, 1723, 1810, 1812, 1888,
+  1889, 1890, 1891, 1948, 1990, 1992, 1993, 1994, 2010, 2019, 2023, 4052, 4064,
+  4065, 4066, 4069, 4095, 4097, 4108, 4118, 4139, 4141, 4175, 4188, 4493, 4811,
+  4820, 4906, 4914, 4924
+]);
 
 const $ = (id) => document.getElementById(id);
 const regionSel = $("regionSel"), typeSel = $("typeSel"), hideExpired = $("hideExpired");
+const hideCapitals = $("hideCapitals"), hideShips = $("hideShips");
 const statusEl = $("status"), headRow = $("headRow"), bodyRows = $("bodyRows"), pageInfo = $("pageInfo");
 const loadAllBtn = $("loadAll");
 
@@ -338,9 +369,7 @@ const state = {
   sortDir: -1,
   order: null,
   page: 0,
-  loading: 0,
   expanded: null,
-  detailCache: new Map(),
   failures: 0
 };
 
@@ -348,11 +377,17 @@ const regionCache = new Map();
 const nameCache = new Map();
 const priceCache = new Map();
 const itemsByContract = new Map();
+const capitalTypeIds = new Set();
+const shipTypeIds = new Set();
+const blueprintTypeIds = new Set();
+const dealCache = new Map();
 
 const numFmt = new Intl.NumberFormat("en-US");
 const num2Fmt = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const dealFmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const fmt0 = (v) => (v == null || !isFinite(v) ? "—" : numFmt.format(Math.round(v)));
 const fmt2 = (v) => (v == null || !isFinite(v) ? "—" : num2Fmt.format(v));
+const fmtDeal = (v) => (v == null || !isFinite(v) ? "—" : dealFmt.format(Math.min(v * 100, 999)) + "%");
 
 function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
@@ -394,13 +429,20 @@ function loadNames(rows) {
 
 async function loadData() {
   setStatus("Loading local contract data…");
-  const [rows, names, prices, items] = await Promise.all([
+  const [rows, names, prices, items, types] = await Promise.all([
     readParquet(DATA + "contracts.parquet"),
     readParquet(DATA + "names.parquet", ["id", "name"]),
     readParquet(DATA + "prices.parquet", ["region_id", "type_id", "sell", "buy"]),
     readParquet(DATA + "contract_items.parquet", ["contract_id", "type_id", "quantity", "is_included"]),
+    readParquet(DATA + "types.parquet", ["_key", "groupID"]),
   ]);
   loadNames(names);
+  for (const t of types) {
+    const group = Number(t.groupID);
+    if (CAPITAL_GROUPS.has(group)) capitalTypeIds.add(Number(t._key));
+    if (SHIP_GROUPS.has(group)) shipTypeIds.add(Number(t._key));
+    if (BLUEPRINT_GROUPS.has(group)) blueprintTypeIds.add(Number(t._key));
+  }
   for (const p of prices) {
     if (Number(p.region_id) !== FORGE) continue;
     const sell = Number(p.sell), buy = Number(p.buy);
@@ -418,8 +460,10 @@ async function loadData() {
     if (!ALLOWED_TYPES.has(row.type)) continue;
     const regionId = Number(row.region_id);
     if (!regionId) continue;
+    const id = Number(row.contract_id);
+    dealCache.set(id, valueContract(row, itemsByContract.get(id) || []));
     if (!regionCache.has(regionId)) regionCache.set(regionId, { rows: new Map(), pages: 1, full: true });
-    regionCache.get(regionId).rows.set(Number(row.contract_id), enrich(row, regionId));
+    regionCache.get(regionId).rows.set(id, enrich(row, regionId));
     regions.add(regionId);
   }
   state.regions = [...regions].sort((a, b) => regionName(a).localeCompare(regionName(b)));
@@ -443,27 +487,51 @@ function readFilters() {
     priceMin: num("fPriceMin"), priceMax: num("fPriceMax"),
     buyoutMin: num("fBuyoutMin"),
     q: $("fSearch").value.trim().toLowerCase(),
-    hideExpired: hideExpired.checked
+    hideExpired: hideExpired.checked,
+    hideCapitals: hideCapitals.checked,
+    hideShips: hideShips.checked
+  };
+}
+
+function valueContract(c, items) {
+  let sellValue = 0, buyValue = 0, sellCost = 0, buyCost = 0, sellPriced = 0, buyPriced = 0;
+  let hasCapital = false, hasShip = false;
+  for (const it of items) {
+    if (blueprintTypeIds.has(it.type_id)) continue;
+    if (it.is_included) {
+      if (capitalTypeIds.has(it.type_id)) hasCapital = true;
+      if (shipTypeIds.has(it.type_id)) hasShip = true;
+    }
+    const p = priceCache.get(it.type_id);
+    if (!p) continue;
+    if (it.is_included) {
+      if (p.sell > 0) { sellValue += p.sell * it.quantity; sellPriced++; }
+      if (p.buy > 0) { buyValue += p.buy * it.quantity; buyPriced++; }
+    } else {
+      if (p.sell > 0) sellCost += p.sell * it.quantity;
+      if (p.buy > 0) buyCost += p.buy * it.quantity;
+    }
+  }
+  const denom = Number(c.type === "auction" && c.buyout > 0 ? c.buyout : c.price);
+  return {
+    sellValue, buyValue, sellCost, buyCost, sellPriced, buyPriced, hasCapital, hasShip,
+    count: items.length,
+    sellRatio: denom > 0 && sellPriced > 0 ? sellValue / denom : null,
+    buyRatio: denom > 0 && buyPriced > 0 ? buyValue / denom : null
   };
 }
 
 function inspected(o) {
-  const items = state.detailCache.get(o.contract_id);
-  if (!items) return null;
-  let value = 0, cost = 0, priced = 0;
-  for (const it of items) {
-    const p = priceCache.get(it.type_id);
-    if (!p) continue;
-    const v = state.mode === "sell" ? p.sell : p.buy;
-    if (v == null || !isFinite(v)) continue;
-    priced++;
-    if (it.is_included) value += v * it.quantity;
-    else cost += v * it.quantity;
-  }
-  const basis = state.mode === "sell" ? value : cost;
-  const denom = o.type === "auction" && o.buyout > 0 ? o.buyout : o.price;
-  const ratio = denom > 0 && priced > 0 ? basis / denom : null;
-  return { value: value, cost: cost, priced: priced, ratio: ratio, count: items.length };
+  const d = dealCache.get(Number(o.contract_id));
+  if (!d) return null;
+  const sell = state.mode === "sell";
+  return {
+    value: sell ? d.sellValue : d.buyValue,
+    cost: sell ? d.sellCost : d.buyCost,
+    priced: sell ? d.sellPriced : d.buyPriced,
+    ratio: sell ? d.sellRatio : d.buyRatio,
+    count: d.count
+  };
 }
 
 function dealClass(v) {
@@ -477,7 +545,7 @@ function columns() {
     { key: "title", label: "Title", get: (o) => o.title || "" },
     { key: "type", label: "Type", get: (o) => TYPE_LABEL[o.type] || o.type },
     { key: "price", label: "Price (ISK)", num: true, get: (o) => o.price, fmt: fmt2 },
-    { key: "deal", label: "Deal", num: true, get: (o) => { const d = inspected(o); return d ? d.ratio : null; }, fmt: (v) => (v == null ? "—" : num2Fmt.format(v) + "×") },
+    { key: "deal", label: "Deal", num: true, get: (o) => { const d = inspected(o); return d ? d.ratio : null; }, fmt: fmtDeal },
     { key: "volume", label: "Volume", num: true, get: (o) => o.volume, fmt: fmt0 },
     { key: "buyout", label: "Buyout", num: true, get: (o) => o.buyout, fmt: fmt2 },
     { key: "copy", label: "Items", nosort: true, get: () => "" },
@@ -518,6 +586,10 @@ function applyView(extraStatus) {
   let rows = state.offers;
   if (f.type) rows = rows.filter((o) => o.type === f.type);
   if (f.hideExpired) rows = rows.filter((o) => !(o.expireTime < Date.now()));
+  if (f.hideCapitals || f.hideShips) rows = rows.filter((o) => {
+    const d = dealCache.get(Number(o.contract_id));
+    return !d || !((f.hideCapitals && d.hasCapital) || (f.hideShips && d.hasShip));
+  });
   rows = rows.filter((o) => {
     if (f.priceMin != null && !(o.price >= f.priceMin)) return false;
     if (f.priceMax != null && !(o.price <= f.priceMax)) return false;
@@ -555,7 +627,9 @@ function applyView(extraStatus) {
     (reg.full ? "" : " of " + numFmt.format(reg.pages ? reg.pages * 1000 : 0)) : "";
   setStatus(scope + load + " — <b>" + numFmt.format(rows.length) + "</b> of " +
     numFmt.format(state.offers.length) + " contracts shown" +
-    (f.hideExpired ? " · active only" : "") + (extraStatus || ""));
+    (f.hideExpired ? " · active only" : "") +
+    (f.hideCapitals ? " · capitals hidden" : "") +
+    (f.hideShips ? " · ships hidden" : "") + (extraStatus || ""));
 }
 
 function renderStats(rows) {
@@ -586,11 +660,11 @@ function renderStats(rows) {
   set("statAsk", "statAskSub", "<span class=\"num\">" + fmt0(ask) + "</span> ISK",
     "sum of asking prices in view", "Total asking price over the filtered contracts");
   if (best) {
-    set("statDeal", "statDealSub", "<span class=\"num\">" + num2Fmt.format(best.ratio) + "×</span>",
+    set("statDeal", "statDealSub", "<span class=\"num\">" + fmtDeal(best.ratio) + "</span>",
       (best.o.title || ("Contract #" + best.o.contract_id)),
-      "Best value-to-price ratio among inspected contracts", dealClass(best.ratio));
+      "Best included value as a percent of price in the current view", dealClass(best.ratio));
   } else {
-    set("statDeal", "statDealSub", "—", "click a row to price its items", "Best inspected deal");
+    set("statDeal", "statDealSub", "—", "no priced contracts in view", "Best deal");
   }
 }
 
@@ -645,8 +719,8 @@ function renderHead() {
 }
 
 function detailHTML(o) {
-  const items = state.detailCache.get(o.contract_id);
-  if (!items) return "<div class=\"detail\"><div class=\"detail-head\"><strong>Items</strong> Loading…</div></div>";
+  const items = itemsByContract.get(Number(o.contract_id)) || [];
+  if (!items.length) return "<div class=\"detail\"><div class=\"detail-head\"><strong>Items</strong> No public item list</div></div>";
   const d = inspected(o);
   let rows = "";
   for (const it of items) {
@@ -664,7 +738,7 @@ function detailHTML(o) {
   }
   let head = "<div class=\"detail-head\"><strong>Items</strong> <span class=\"num\">" + items.length + "</span>";
   if (d && d.ratio != null) {
-    head += "<span class=\"ratio " + dealClass(d.ratio) + "\">" + num2Fmt.format(d.ratio) + "×</span>";
+    head += "<span class=\"ratio " + dealClass(d.ratio) + "\">" + fmtDeal(d.ratio) + "</span>";
   }
   if (d) {
     head += "<span>Included " + fmt2(d.value) + " ISK · Wanted " + fmt2(d.cost) + " ISK · " + d.priced + " priced</span>";
@@ -694,7 +768,9 @@ function renderPage() {
           "</span>" + esc(o.title || "(no title)") + "</td>";
       } else if (c.key === "copy") {
         html += "<td><button type=\"button\" class=\"btn ghost copy-items\" data-id=\"" + o.contract_id +
-          "\" title=\"Copy item list\" aria-label=\"Copy item list for contract " + o.contract_id + "\">Copy items</button></td>";
+          "\" title=\"Copy item list\" aria-label=\"Copy item list for contract " + o.contract_id + "\">Copy items</button> " +
+          "<button type=\"button\" class=\"btn ghost copy-id\" data-id=\"" + o.contract_id +
+          "\" title=\"Copy contract ID\" aria-label=\"Copy ID for contract " + o.contract_id + "\">Copy ID</button></td>";
       } else if (c.key === "type") {
         html += "<td><span class=\"badge " + esc(o.type) + "\">" + esc(TYPE_LABEL[o.type] || o.type) + "</span></td>";
       } else if (c.key === "location") {
@@ -702,7 +778,7 @@ function renderPage() {
       } else if (c.key === "deal") {
         const d = inspected(o);
         html += "<td class=\"num\">" + (d && d.ratio != null
-          ? "<span class=\"ratio " + dealClass(d.ratio) + "\">" + num2Fmt.format(d.ratio) + "×</span>" : "—") + "</td>";
+          ? "<span class=\"ratio " + dealClass(d.ratio) + "\">" + fmtDeal(d.ratio) + "</span>" : "—") + "</td>";
       } else if (c.key === "issued" || c.key === "expires") {
         html += "<td class=\"date\">" + esc(shortDate(o[c.key === "issued" ? "date_issued" : "date_expired"])) + "</td>";
       } else {
@@ -750,17 +826,31 @@ async function copyItems(id, button) {
   window.setTimeout(() => { button.textContent = "Copy items"; }, 1200);
 }
 
-async function toggleRow(id) {
+async function copyContractId(id, button) {
+  const text = String(id);
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    copied = true;
+  } catch (err) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { copied = document.execCommand("copy"); } catch (e) {}
+    ta.remove();
+  }
+  button.textContent = copied ? "Copied" : "Failed";
+  window.setTimeout(() => { button.textContent = "Copy ID"; }, 1200);
+}
+
+function toggleRow(id) {
   if (state.expanded === id) { state.expanded = null; renderPage(); return; }
   state.expanded = id;
-  const gen = state.loading;
-  const o = state.offers.find((x) => x.contract_id === id);
-  if (!o) return;
-  if (!state.detailCache.has(id)) {
-    renderPage();
-    state.detailCache.set(id, itemsByContract.get(id) || []);
-  }
-  if (gen === state.loading) { applyView(); }
+  applyView();
   const el = bodyRows.querySelector("tr[data-id=\"" + id + "\"]");
   if (el) el.scrollIntoView({ block: "nearest" });
 }
@@ -768,7 +858,9 @@ async function toggleRow(id) {
 function persist() {
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-      regionId: state.regionId, mode: state.mode, hideExpired: hideExpired.checked, order: state.order || null
+      regionId: state.regionId, mode: state.mode,
+      hideExpired: hideExpired.checked, hideCapitals: hideCapitals.checked,
+      hideShips: hideShips.checked, order: state.order || null
     }));
   } catch (e) {}
 }
@@ -779,6 +871,8 @@ function restore() {
     if (s.regionId) state.regionId = Number(s.regionId) || FORGE;
     if (s.mode === "sell" || s.mode === "buy") state.mode = s.mode;
     if (typeof s.hideExpired === "boolean") hideExpired.checked = s.hideExpired;
+    if (typeof s.hideCapitals === "boolean") hideCapitals.checked = s.hideCapitals;
+    if (typeof s.hideShips === "boolean") hideShips.checked = s.hideShips;
     if (Array.isArray(s.order) && s.order.length) state.order = s.order.filter((k) => typeof k === "string");
   } catch (e) {}
 }
@@ -825,6 +919,8 @@ $("modeBuy").addEventListener("click", () => {
   applyView();
 });
 hideExpired.addEventListener("change", () => { persist(); state.page = 0; applyView(); });
+hideCapitals.addEventListener("change", () => { persist(); state.page = 0; applyView(); });
+hideShips.addEventListener("change", () => { persist(); state.page = 0; applyView(); });
 for (const id of ["fPriceMin", "fPriceMax", "fBuyoutMin", "fSearch"]) {
   $(id).addEventListener("input", () => { state.page = 0; applyView(); });
 }
@@ -841,6 +937,8 @@ $("nextPage").addEventListener("click", () => {
 bodyRows.addEventListener("click", (e) => {
   const btn = e.target.closest("button.copy-items");
   if (btn) { copyItems(Number(btn.getAttribute("data-id")), btn); return; }
+  const idBtn = e.target.closest("button.copy-id");
+  if (idBtn) { copyContractId(Number(idBtn.getAttribute("data-id")), idBtn); return; }
   const tr = e.target.closest("tr[data-id]");
   if (tr) toggleRow(Number(tr.getAttribute("data-id")));
 });
