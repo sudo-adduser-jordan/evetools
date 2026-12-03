@@ -279,6 +279,9 @@ td.date{white-space:nowrap}
       <label class="check" for="hideAbyssals" title="Hide contracts offering rolled abyssal or mutated modules and drones">
         <input type="checkbox" id="hideAbyssals"> Hide abyssals
       </label>
+      <label class="check" for="hideWanted" title="Hide contracts asking for items (including PLEX) instead of paying ISK">
+        <input type="checkbox" id="hideWanted"> Hide PLEX / item wanted
+      </label>
       <button type="button" class="btn" id="loadAll">Load all pages</button>
     </div>
   </section>
@@ -362,6 +365,7 @@ const BLUEPRINT_GROUPS = new Set([
 const $ = (id) => document.getElementById(id);
 const regionSel = $("regionSel"), typeSel = $("typeSel"), hideExpired = $("hideExpired");
 const hideCapitals = $("hideCapitals"), hideShips = $("hideShips"), hideAbyssals = $("hideAbyssals");
+const hideWanted = $("hideWanted");
 const statusEl = $("status"), headRow = $("headRow"), bodyRows = $("bodyRows"), pageInfo = $("pageInfo");
 const loadAllBtn = $("loadAll");
 
@@ -514,14 +518,16 @@ function readFilters() {
     hideExpired: hideExpired.checked,
     hideCapitals: hideCapitals.checked,
     hideShips: hideShips.checked,
-    hideAbyssals: hideAbyssals.checked
+    hideAbyssals: hideAbyssals.checked,
+    hideWanted: hideWanted.checked
   };
 }
 
 function valueContract(c, items) {
   let sellValue = 0, buyValue = 0, sellCost = 0, buyCost = 0, sellPriced = 0, buyPriced = 0;
-  let hasCapital = false, hasShip = false, hasAbyssal = false;
+  let hasCapital = false, hasShip = false, hasAbyssal = false, hasWanted = false;
   for (const it of items) {
+    if (!it.is_included) hasWanted = true;
     if (blueprintTypeIds.has(it.type_id)) continue;
     if (it.is_included) {
       if (capitalTypeIds.has(it.type_id)) hasCapital = true;
@@ -541,7 +547,7 @@ function valueContract(c, items) {
   const denom = Number(c.type === "auction" && c.buyout > 0 ? c.buyout : c.price);
   return {
     sellValue, buyValue, sellCost, buyCost, sellPriced, buyPriced, hasCapital, hasShip, hasAbyssal,
-    count: items.length,
+    hasWanted, count: items.length,
     sellPct: denom > 0 && sellPriced > 0 ? (sellValue / denom - 1) * 100 : null,
     buyPct: denom > 0 && buyPriced > 0 ? (buyValue / denom - 1) * 100 : null
   };
@@ -612,10 +618,10 @@ function applyView(extraStatus) {
   let rows = state.offers;
   if (f.type) rows = rows.filter((o) => o.type === f.type);
   if (f.hideExpired) rows = rows.filter((o) => !(o.expireTime < Date.now()));
-  if (f.hideCapitals || f.hideShips || f.hideAbyssals) rows = rows.filter((o) => {
+  if (f.hideCapitals || f.hideShips || f.hideAbyssals || f.hideWanted) rows = rows.filter((o) => {
     const d = dealCache.get(Number(o.contract_id));
     return !d || !((f.hideCapitals && d.hasCapital) || (f.hideShips && d.hasShip) ||
-      (f.hideAbyssals && d.hasAbyssal));
+      (f.hideAbyssals && d.hasAbyssal) || (f.hideWanted && d.hasWanted));
   });
   rows = rows.filter((o) => {
     if (f.priceMin != null && !(o.price >= f.priceMin)) return false;
@@ -658,7 +664,8 @@ function applyView(extraStatus) {
     (f.hideExpired ? " · active only" : "") +
     (f.hideCapitals ? " · capitals hidden" : "") +
     (f.hideShips ? " · ships hidden" : "") +
-    (f.hideAbyssals ? " · abyssals hidden" : "") + (extraStatus || ""));
+    (f.hideAbyssals ? " · abyssals hidden" : "") +
+    (f.hideWanted ? " · PLEX / item wanted hidden" : "") + (extraStatus || ""));
 }
 
 function renderStats(rows) {
@@ -893,6 +900,7 @@ function persist() {
       regionId: state.regionId, mode: state.mode,
       hideExpired: hideExpired.checked, hideCapitals: hideCapitals.checked,
       hideShips: hideShips.checked, hideAbyssals: hideAbyssals.checked,
+      hideWanted: hideWanted.checked,
       order: state.order || null
     }));
   } catch (e) {}
@@ -910,6 +918,7 @@ function restore() {
     if (typeof s.hideCapitals === "boolean") hideCapitals.checked = s.hideCapitals;
     if (typeof s.hideShips === "boolean") hideShips.checked = s.hideShips;
     if (typeof s.hideAbyssals === "boolean") hideAbyssals.checked = s.hideAbyssals;
+    if (typeof s.hideWanted === "boolean") hideWanted.checked = s.hideWanted;
     if (Array.isArray(s.order) && s.order.length) {
       state.order = s.order.filter((k) => typeof k === "string");
       if (!state.order.includes("copyId")) {
@@ -967,6 +976,7 @@ hideExpired.addEventListener("change", () => { persist(); state.page = 0; applyV
 hideCapitals.addEventListener("change", () => { persist(); state.page = 0; applyView(); });
 hideShips.addEventListener("change", () => { persist(); state.page = 0; applyView(); });
 hideAbyssals.addEventListener("change", () => { persist(); state.page = 0; applyView(); });
+hideWanted.addEventListener("change", () => { persist(); state.page = 0; applyView(); });
 for (const id of ["fPriceMin", "fPriceMax", "fBuyoutMin", "fSearch"]) {
   $(id).addEventListener("input", () => { state.page = 0; applyView(); });
 }
