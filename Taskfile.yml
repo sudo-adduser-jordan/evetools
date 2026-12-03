@@ -84,12 +84,111 @@ tasks:
         done
         printf '\033[1;32mcontracts\033[0m %s\n' 'done'
 
+  prices:
+    desc: Aggregate local market orders into per-region/type prices
+    cmds:
+      - task: install
+      - |-
+        set -eu
+        cd '{{.ROOT_DIR}}'
+        printf '\033[1;34mprices\033[0m %s\n' 'aggregating market orders'
+        '{{.DUCKDB}}' -no-agent -c "COPY (SELECT region_id, type_id, quantile_cont(price, 0.05) FILTER (WHERE NOT is_buy_order) AS sell, quantile_cont(price, 0.95) FILTER (WHERE is_buy_order) AS buy, count(*) FILTER (WHERE NOT is_buy_order) AS sell_orders, count(*) FILTER (WHERE is_buy_order) AS buy_orders, sum(volume_remain) FILTER (WHERE NOT is_buy_order) AS sell_volume, sum(volume_remain) FILTER (WHERE is_buy_order) AS buy_volume, median(price) FILTER (WHERE NOT is_buy_order) AS sell_median, median(price) FILTER (WHERE is_buy_order) AS buy_median, max(http_last_modified) AS as_of FROM read_parquet('{{.DATA_DIR}}/market.parquet') GROUP BY 1, 2 HAVING sell IS NOT NULL OR buy IS NOT NULL) TO '{{.DATA_DIR}}/prices.parquet' (FORMAT PARQUET, COMPRESSION SNAPPY)"
+        printf '\033[1;32mprices\033[0m %s\n' 'done'
+
+  names:
+    desc: Build a local id-to-name lookup from the SDE and ESI
+    cmds:
+      - task: install
+      - |-
+        set -eu
+        cd '{{.ROOT_DIR}}'
+        mkdir -p '{{.CACHE_DIR}}/sde' '{{.CACHE_DIR}}/names'
+        if [ ! -f '{{.CACHE_DIR}}/sde.zip' ]; then
+          curl -fsSL --retry 3 --max-time 600 -o '{{.CACHE_DIR}}/sde.zip' '{{.SDE_URL}}'
+        fi
+        for table in mapRegions mapSolarSystems mapConstellations npcCorporations blueprints; do
+          unzip -o -q '{{.CACHE_DIR}}/sde.zip' "${table}.jsonl" -d '{{.CACHE_DIR}}/sde'
+        done
+        printf '\033[1;34mnames\033[0m %s\n' 'finding unknown entity ids'
+        '{{.DUCKDB}}' -no-agent -c "COPY (SELECT DISTINCT id FROM (SELECT issuer_id AS id FROM read_parquet('{{.DATA_DIR}}/contracts.parquet') UNION SELECT issuer_corporation_id FROM read_parquet('{{.DATA_DIR}}/contracts.parquet') UNION SELECT start_location_id FROM read_parquet('{{.DATA_DIR}}/contracts.parquet') UNION SELECT end_location_id FROM read_parquet('{{.DATA_DIR}}/contracts.parquet')) WHERE id IS NOT NULL AND id BETWEEN 1 AND 2147483647 AND id NOT IN (SELECT _key FROM read_parquet('{{.DATA_DIR}}/types.parquet') UNION SELECT _key FROM read_json_auto('{{.CACHE_DIR}}/sde/mapRegions.jsonl', sample_size=-1) UNION SELECT _key FROM read_json_auto('{{.CACHE_DIR}}/sde/mapSolarSystems.jsonl', sample_size=-1) UNION SELECT _key FROM read_json_auto('{{.CACHE_DIR}}/sde/mapConstellations.jsonl', sample_size=-1) UNION SELECT _key FROM read_json_auto('{{.CACHE_DIR}}/sde/npcCorporations.jsonl', sample_size=-1))) TO '{{.CACHE_DIR}}/names/unknown_ids.ndjson' (FORMAT JSON)"
+        printf '\033[1;34mnames\033[0m %s\n' 'resolving names from ESI'
+        rm -f '{{.CACHE_DIR}}'/names/batch_* '{{.CACHE_DIR}}'/names/esi_*
+        split -l 1000 -d -a 4 '{{.CACHE_DIR}}/names/unknown_ids.ndjson' '{{.CACHE_DIR}}/names/batch_'
+        for batch in '{{.CACHE_DIR}}'/names/batch_*; do
+          [ -f "$batch" ] || continue
+          id=${batch##*_}
+          response='{{.CACHE_DIR}}/names/esi_'"$id"'.json'
+          if [ ! -s "$response" ]; then
+            '{{.DUCKDB}}' -noheader -list -c "SELECT to_json(list(id)) FROM read_json_auto('$batch', sample_size=-1)" > '{{.CACHE_DIR}}/names/body.json'
+            curl -fsSL --retry 3 --max-time 90 -X POST -H 'Content-Type: application/json' -H 'Accept: application/json' --data-binary @'{{.CACHE_DIR}}/names/body.json' -o "$response" 'https://esi.evetech.net/latest/universe/names/?datasource=tranquility' || { rm -f "$response"; printf '\033[1;33mnames\033[0m %s\n' "batch $id failed"; }
+          fi
+        done
+        if ! ls '{{.CACHE_DIR}}'/names/esi_*.json >/dev/null 2>&1; then echo '[]' > '{{.CACHE_DIR}}/names/esi_0000.json'; fi
+        printf '\033[1;34mnames\033[0m %s\n' 'converting names to Parquet'
+        '{{.DUCKDB}}' -no-agent -c "COPY (SELECT _key AS id, name.en AS name, 'type' AS kind FROM read_parquet('{{.DATA_DIR}}/types.parquet') WHERE name.en IS NOT NULL UNION ALL SELECT _key, name.en, 'region' FROM read_json_auto('{{.CACHE_DIR}}/sde/mapRegions.jsonl', sample_size=-1) WHERE name.en IS NOT NULL UNION ALL SELECT _key, name.en, 'system' FROM read_json_auto('{{.CACHE_DIR}}/sde/mapSolarSystems.jsonl', sample_size=-1) WHERE name.en IS NOT NULL UNION ALL SELECT _key, name.en, 'constellation' FROM read_json_auto('{{.CACHE_DIR}}/sde/mapConstellations.jsonl', sample_size=-1) WHERE name.en IS NOT NULL UNION ALL SELECT _key, name.en, 'corporation' FROM read_json_auto('{{.CACHE_DIR}}/sde/npcCorporations.jsonl', sample_size=-1) WHERE name.en IS NOT NULL UNION ALL SELECT id, name, 'entity' FROM read_json_auto('{{.CACHE_DIR}}/names/esi_*.json', sample_size=-1, union_by_name=true) WHERE name <> '') TO '{{.DATA_DIR}}/names.parquet' (FORMAT PARQUET, COMPRESSION SNAPPY)"
+        printf '\033[1;32mnames\033[0m %s\n' 'done'
+
+  industry:
+    desc: Convert SDE blueprints into local manufacturing build data
+    cmds:
+      - task: install
+      - |-
+        set -eu
+        cd '{{.ROOT_DIR}}'
+        mkdir -p '{{.CACHE_DIR}}/sde'
+        if [ ! -f '{{.CACHE_DIR}}/sde.zip' ]; then
+          curl -fsSL --retry 3 --max-time 600 -o '{{.CACHE_DIR}}/sde.zip' '{{.SDE_URL}}'
+        fi
+        unzip -o -q '{{.CACHE_DIR}}/sde.zip' blueprints.jsonl -d '{{.CACHE_DIR}}/sde'
+        printf '\033[1;34mindustry\033[0m %s\n' 'converting blueprints'
+        '{{.DUCKDB}}' -no-agent -c "COPY (WITH mats AS (SELECT b._key AS bp_id, list(m.typeID) AS material_ids, list(m.quantity) AS material_qtys FROM read_json_auto('{{.CACHE_DIR}}/sde/blueprints.jsonl', sample_size=-1) b, UNNEST(b.activities.manufacturing.materials) AS t(m) GROUP BY 1), prods AS (SELECT b._key AS bp_id, b.activities.manufacturing.time AS build_time, p.typeID AS product_id, p.quantity AS product_qty FROM read_json_auto('{{.CACHE_DIR}}/sde/blueprints.jsonl', sample_size=-1) b, UNNEST(b.activities.manufacturing.products) AS t(p)) SELECT p.bp_id, p.product_id, p.product_qty, p.build_time, m.material_ids, m.material_qtys FROM prods p JOIN mats m USING (bp_id) WHERE p.build_time > 0 AND p.product_qty > 0) TO '{{.DATA_DIR}}/industry_builds.parquet' (FORMAT PARQUET, COMPRESSION SNAPPY)"
+        printf '\033[1;32mindustry\033[0m %s\n' 'done'
+
+  lp:
+    desc: Snapshot every Fuzzwork LP store into one Parquet file
+    cmds:
+      - task: install
+      - |-
+        set -eu
+        cd '{{.ROOT_DIR}}'
+        mkdir -p '{{.CACHE_DIR}}/lp/offers'
+        printf '\033[1;34mlp\033[0m %s\n' 'downloading LP store listings'
+        for name in corporations regions; do
+          curl -fsSL --retry 3 --max-time 90 -o '{{.CACHE_DIR}}/lp/'"$name"'.json' 'https://www.fuzzwork.co.uk/lpstore/api.php?list='"$name"
+        done
+        '{{.DUCKDB}}' -noheader -list -c "SELECT corporationID || ' ' || regionID FROM read_json_auto('{{.CACHE_DIR}}/lp/corporations.json', sample_size=-1) CROSS JOIN read_json_auto('{{.CACHE_DIR}}/lp/regions.json', sample_size=-1)" > '{{.CACHE_DIR}}/lp/pairs.txt'
+        printf '\033[1;34mlp\033[0m %s\n' 'downloading LP store offers'
+        cat '{{.CACHE_DIR}}/lp/pairs.txt' | xargs -P 16 -n 2 sh -c '
+          target="data/.cache/lp/offers/$1-$2.json"
+          [ -s "$target" ] && exit 0
+          if curl -fsSL --retry 3 --retry-delay 1 --max-time 90 -o "$target.tmp" "https://www.fuzzwork.co.uk/lpstore/api.php?corpid=$1&region=$2&blueprints=1"; then
+            mv "$target.tmp" "$target"
+          else
+            rm -f "$target.tmp"
+          fi
+        ' sh
+        cached=$(find '{{.CACHE_DIR}}/lp/offers' -name '*.json' -size +0c | wc -l)
+        if [ "$cached" -eq 0 ]; then printf '\033[1;31mlp\033[0m %s\n' 'no offers downloaded'; exit 1; fi
+        printf '\033[1;34mlp\033[0m %s\n' "converting $cached store files"
+        '{{.DUCKDB}}' -no-agent -c "COPY (SELECT o.\"id\" AS offer_id, o.\"typeID\" AS type_id, o.\"Item\" AS item, o.\"LPCost\" AS lp_cost, o.\"IskCost\" AS isk_cost, o.\"OtherCostIsk\" AS other_cost_isk, o.\"Quantity\" AS quantity, o.\"Sell Price\" AS sell_price, o.\"Buy Price\" AS buy_price, o.\"Sell 5% Volume\" AS sell_volume, o.\"Buy 5% Volume\" AS buy_volume, o.\"isk/lp sell\" AS isk_lp_sell, o.\"isk/lp buy\" AS isk_lp_buy, o.\"Price Date\" AS price_date, o.\"Other Requirements\" AS other_requirements, o.\"Materials\" AS materials, o.\"productTypeID\" AS product_type_id, CAST(regexp_extract(o.filename, '([0-9]+)-', 1) AS BIGINT) AS store_id, c.\"Corporation\" AS store, CAST(regexp_extract(o.filename, '-([0-9]+)\\.json', 1) AS BIGINT) AS region_id, r.\"Region\" AS region FROM read_json_auto('{{.CACHE_DIR}}/lp/offers/*.json', sample_size=-1, union_by_name=true, filename=true) o LEFT JOIN read_json_auto('{{.CACHE_DIR}}/lp/corporations.json', sample_size=-1) c ON c.\"corporationID\" = CAST(regexp_extract(o.filename, '([0-9]+)-', 1) AS BIGINT) LEFT JOIN read_json_auto('{{.CACHE_DIR}}/lp/regions.json', sample_size=-1) r ON r.\"regionID\" = CAST(regexp_extract(o.filename, '-([0-9]+)\\.json', 1) AS BIGINT) ORDER BY region_id, store_id, offer_id) TO '{{.DATA_DIR}}/lp_offers.parquet' (FORMAT PARQUET, COMPRESSION SNAPPY)"
+        '{{.DUCKDB}}' -no-agent -c "COPY (SELECT DISTINCT store_id, store, region_id, region FROM read_parquet('{{.DATA_DIR}}/lp_offers.parquet')) TO '{{.DATA_DIR}}/lp_stores.parquet' (FORMAT PARQUET, COMPRESSION SNAPPY)"
+        printf '\033[1;32mlp\033[0m %s\n' 'done'
+
+  derived:
+    desc: Rebuild every page-ready dataset from the local snapshots
+    cmds:
+      - task: prices
+      - task: names
+      - task: industry
+      - task: lp
+
   build:
-    desc: Fetch and convert all three datasets into Parquet
+    desc: Fetch and convert all datasets into Parquet
     cmds:
       - task: sde
       - task: market
       - task: contracts
+      - task: derived
 
   update:
     desc: Fetch all datasets and verify the Parquet files

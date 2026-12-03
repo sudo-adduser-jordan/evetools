@@ -14,6 +14,11 @@ on:
           - sde
           - market
           - contracts
+          - prices
+          - names
+          - industry
+          - lp
+          - derived
         default: all
 
 permissions:
@@ -36,6 +41,17 @@ jobs:
         with:
           version: 3.x
 
+      - name: Restore data cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/.cache/sde.zip
+            data/.cache/sde
+            data/.cache/lp
+            data/.cache/names
+          key: evetools-data-${{ github.run_id }}
+          restore-keys: evetools-data-
+
       - name: Refresh data
         env:
           SCHEDULE: ${{ github.event.schedule }}
@@ -44,13 +60,14 @@ jobs:
           set -eu
           if [ -n "$SCHEDULE" ]; then
             case "$SCHEDULE" in
-              "17 0,6,12,18 * * *") task sde ;;
-              *) task market; task contracts ;;
+              "17 0,6,12,18 * * *") task sde; task derived ;;
+              *) task market; task contracts; task derived ;;
             esac
           else
             case "$DATASET" in
               all) task update ;;
-              sde|market|contracts) task "$DATASET" ;;
+              sde|market|contracts) task "$DATASET"; task derived ;;
+              prices|names|industry|lp|derived) task "$DATASET" ;;
             esac
           fi
           task verify

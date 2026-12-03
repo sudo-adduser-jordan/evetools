@@ -227,7 +227,7 @@ td.store .icon.corp{width:24px;height:24px;border-radius:2px;margin-right:8px}
   <div class="topbar">
     <a class="back" href="../index.html">&#8592; EVE Tools</a>
     <h1>LP Store — ISK per LP
-      <span class="sub">Every loyalty point offer in New Eden, ranked by return. Prices via the Fuzzwork LP Store API (Jita 5% depth).</span>
+      <span class="sub">Every loyalty point offer in New Eden, ranked by return. Prices from the local EVE data snapshot (Jita 5% depth).</span>
     </h1>
   </div>
 
@@ -307,10 +307,11 @@ td.store .icon.corp{width:24px;height:24px;border-radius:2px;margin-right:8px}
   </footer>
 </div>
 
-<script>
+<script type="module">
+import { readParquet, getMetadata, rowRange } from "../js/parquet-client.js";
 "use strict";
-/* LP Store viewer — same table layout as fuzzwork's listcorp page, fed by its public JSON API. */
-const API = "https://www.fuzzwork.co.uk/lpstore/api.php";
+/* LP Store viewer — same table layout as fuzzwork's listcorp page, fed by the local snapshot. */
+const DATA = "../data/";
 const PAGE_SIZE = 100;
 const ALL = "__ALL__";
 const FORGE = 10000002;
@@ -338,6 +339,13 @@ const state = {
 
 const singleCache = new Map();  // `${corpId}|${regionId}` -> offers
 const allCache = new Map();     // `${regionId}` -> Map(corpId -> offers)
+const OFFER_COLUMNS = [
+  "item", "type_id", "lp_cost", "isk_cost", "other_cost_isk", "quantity",
+  "sell_price", "buy_price", "sell_volume", "buy_volume", "isk_lp_sell", "isk_lp_buy",
+  "price_date", "other_requirements", "materials", "product_type_id",
+  "store_id", "store", "region_id", "region",
+];
+let offersMeta = null;
 
 const numFmt = new Intl.NumberFormat("en-US");
 const num2Fmt = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -369,9 +377,10 @@ function isApparel(o) {
 }
 
 /* SKINs have no art on the image server. Resolve the hull ship behind the SKIN
-   ("Tempest Penumbral Shadows SKIN" -> "Tempest") via ESI and show its render. */
+   ("Tempest Penumbral Shadows SKIN" -> "Tempest") from the local type names. */
 const SKIN_CACHE_KEY = "evetools.lp.skins";
 const skinHulls = new Map(); // skin typeID -> hull typeID (0 = no hull found)
+const typeByName = new Map(); // type name -> type ID, from the local names snapshot
 try {
   const saved = JSON.parse(localStorage.getItem(SKIN_CACHE_KEY) || "{}");
   for (const [k, v] of Object.entries(saved)) skinHulls.set(Number(k), v);
@@ -390,39 +399,18 @@ function hullCandidates(name) {
   return out;
 }
 
-async function resolveSkinHulls(gen) {
-  const skins = state.offers.filter((o) => isSkin(o) && !skinHulls.has(o.typeID));
-  if (!skins.length) return;
-  const wanted = new Map(); // candidate name -> skin typeIDs needing it
-  for (const o of skins) {
-    for (const c of hullCandidates(o.Item)) {
-      if (!wanted.has(c)) wanted.set(c, []);
-      wanted.get(c).push(o.typeID);
-    }
-  }
-  let resolved = {};
-  try {
-    const res = await fetch("https://esi.evetech.net/latest/universe/ids/?datasource=tranquility", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify([...wanted.keys()].slice(0, 1000)),
-    });
-    if (!res.ok) return;
-    const data = await res.json();
-    resolved = Object.fromEntries((data.inventory_types || []).map((t) => [t.name, t.id]));
-  } catch (e) { return; /* ESI unreachable: leave SKIN cells blank */ }
-  if (gen !== state.loading) return;
+function resolveSkinHulls() {
+  const skins = state.offers.filter((o) => isSkin(o));
+  if (!skins.length || !typeByName.size) return;
   let changed = false;
   for (const o of skins) {
     // Longest candidate that resolves wins ("Republic Fleet Firetail" beats "Republic").
-    const hit = hullCandidates(o.Item).find((c) => resolved[c] && resolved[c] !== o.typeID);
-    if (skinHulls.get(o.typeID) !== (hit ? resolved[hit] : 0)) changed = true;
-    skinHulls.set(o.typeID, hit ? resolved[hit] : 0);
+    const hit = hullCandidates(o.Item).find((c) => typeByName.has(c) && typeByName.get(c) !== o.typeID);
+    const hull = hit ? typeByName.get(hit) : 0;
+    if (skinHulls.get(o.typeID) !== hull) changed = true;
+    skinHulls.set(o.typeID, hull);
   }
-  if (changed) {
-    saveSkinHulls();
-    if (gen === state.loading) renderPage();
-  }
+  if (changed) { saveSkinHulls(); renderPage(); }
 }
 
 function enrich(offer, corpId, regionId) {
@@ -503,100 +491,86 @@ function setStatus(html, isError) {
   statusEl.innerHTML = html;
 }
 
-function progress(done, total, label) {
-  const pct = total ? Math.round((done / total) * 100) : 0;
-  setStatus(`${esc(label)} — <b>${done}/${total}</b><div class="bar"><i style="width:${pct}%"></i></div>`);
+function normalizeList(value, key) {
+  return (value || []).map((item) => ({ Item: item.item || item["Item"] || "", Quantity: Number(item.quantity || item["Quantity"] || 0) }));
 }
 
-async function fetchJSON(url) {
-  const res = await fetch(url, { headers: { Accept: "application/json" } });
-  if (!res.ok) {
-    let msg = `HTTP ${res.status}`;
-    try { const j = await res.json(); if (j && j.error) msg = j.error; } catch (e) { /* plain error */ }
-    throw new Error(msg);
+function normalizeOffer(row) {
+  return {
+    Item: row.item || "",
+    typeID: Number(row.type_id),
+    LPCost: Number(row.lp_cost),
+    IskCost: Number(row.isk_cost),
+    OtherCostIsk: Number(row.other_cost_isk),
+    Quantity: Number(row.quantity),
+    "Sell Price": Number(row.sell_price),
+    "Buy Price": Number(row.buy_price),
+    "Sell 5% Volume": Number(row.sell_volume),
+    "Buy 5% Volume": Number(row.buy_volume),
+    "isk/lp sell": Number(row.isk_lp_sell),
+    "isk/lp buy": Number(row.isk_lp_buy),
+    "Price Date": row.price_date,
+    "Other Requirements": normalizeList(row.other_requirements),
+    "Materials": normalizeList(row.materials),
+    productTypeID: row.product_type_id ? Number(row.product_type_id) : 0,
+  };
+}
+
+async function loadData() {
+  setStatus("Loading local LP store data…");
+  const [stores, names, meta] = await Promise.all([
+    readParquet(DATA + "lp_stores.parquet", ["store_id", "store", "region_id", "region"]),
+    readParquet(DATA + "names.parquet", ["id", "name", "kind"]),
+    getMetadata(DATA + "lp_offers.parquet"),
+  ]);
+  offersMeta = meta;
+  for (const n of names) if (n.kind === "type") typeByName.set(n.name, Number(n.id));
+
+  const corps = new Map(), regions = new Map();
+  for (const row of stores) {
+    corps.set(String(row.store_id), row.store || ("#" + row.store_id));
+    regions.set(Number(row.region_id), row.region || ("#" + row.region_id));
   }
-  return res.json();
+  state.corps = [...corps].map(([corporationID, Corporation]) => ({ corporationID, Corporation }))
+    .sort((a, b) => a.Corporation.localeCompare(b.Corporation));
+  for (const [id, name] of corps) state.corpName[id] = name;
+  for (const [id, name] of regions) state.regions[id] = name;
 }
 
-function offerURL(corpId, regionId) {
-  return `${API}?corpid=${encodeURIComponent(corpId)}&region=${encodeURIComponent(regionId)}&blueprints=1`;
+function loadSingle(corpId, regionId) {
+  return singleCache.get(`${corpId}|${regionId}`) || [];
 }
 
-/* Bounded-parallel fan-out so "all stores" doesn't fire ~190 requests at once. */
-async function pool(items, limit, fn, onStep) {
-  const results = new Array(items.length);
-  let next = 0, done = 0;
-  async function worker() {
-    while (next < items.length) {
-      const i = next++;
-      try { results[i] = { ok: true, value: await fn(items[i]) }; }
-      catch (err) { results[i] = { ok: false, error: err }; }
-      done++;
-      if (onStep) onStep(done, items.length);
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-  return results;
-}
-
-async function loadSingle(corpId, regionId, gen) {
-  const key = `${corpId}|${regionId}`;
-  if (singleCache.has(key)) return singleCache.get(key);
-  const data = await fetchJSON(offerURL(corpId, regionId));
-  if (gen !== state.loading) throw new Error("stale");
-  const rows = (Array.isArray(data) ? data : []).map((o) => enrich(o, corpId, regionId));
-  singleCache.set(key, rows);
-  return rows;
-}
-
-async function loadAll(regionId, gen) {
-  if (allCache.has(regionId)) {
-    const byCorp = allCache.get(regionId);
-    return [].concat(...byCorp.values());
-  }
-  const ids = state.corps.map((c) => String(c.corporationID));
-  progress(0, ids.length, `Loading all ${ids.length} LP stores`);
-  const byCorp = new Map();
-  const results = await pool(ids, 8, (id) => fetchJSON(offerURL(id, regionId)),
-    (done, total) => {
-      if (gen === state.loading) progress(done, total, `Loading all ${total} LP stores`);
-    });
-  if (gen !== state.loading) throw new Error("stale");
-  let failed = 0;
-  results.forEach((r, i) => {
-    if (r.ok && Array.isArray(r.value)) {
-      byCorp.set(ids[i], r.value.map((o) => enrich(o, ids[i], regionId)));
-    } else {
-      failed++;
-    }
-  });
-  allCache.set(regionId, byCorp);
-  state.lastFailures = failed;
-  return [].concat(...byCorp.values());
+function loadAll(regionId) {
+  const byCorp = allCache.get(regionId);
+  return byCorp ? [].concat(...byCorp.values()) : [];
 }
 
 async function reload() {
-  const gen = ++state.loading;
   const corpId = state.corpId, regionId = state.regionId;
   bodyRows.innerHTML = "";
   try {
-    let rows;
-    if (corpId === ALL) {
-      rows = await loadAll(regionId, gen);
-    } else {
-      setStatus("Loading offers…");
-      rows = await loadSingle(corpId, regionId, gen);
+    if (!singleCache.has(`${corpId}|${regionId}`) || !allCache.has(regionId)) {
+      setStatus("Loading offers for " + esc(state.regions[regionId] || regionId) + "…");
+      const range = rowRange(offersMeta, "region_id", regionId);
+      const rows = await readParquet(DATA + "lp_offers.parquet", OFFER_COLUMNS, range);
+      singleCache.clear();
+      allCache.clear();
+      const byCorp = new Map();
+      for (const row of rows) {
+        const storeId = String(row.store_id);
+        const offer = enrich(normalizeOffer(row), storeId, regionId);
+        singleCache.set(`${storeId}|${regionId}`, (singleCache.get(`${storeId}|${regionId}`) || []).concat(offer));
+        if (!byCorp.has(storeId)) byCorp.set(storeId, []);
+        byCorp.get(storeId).push(offer);
+      }
+      allCache.set(regionId, byCorp);
     }
-    if (gen !== state.loading) return;
-    state.offers = rows;
+    state.offers = corpId === ALL ? loadAll(regionId) : loadSingle(corpId, regionId);
     state.page = 0;
-    const fails = state.lastFailures || 0;
-    state.lastFailures = 0;
-    applyView(fails ? ` <span>(${fails} store${fails === 1 ? "" : "s"} failed to load)</span>` : "");
-    resolveSkinHulls(gen); // async: fills in SKIN hull renders, then repaints
+    applyView();
+    resolveSkinHulls();
   } catch (err) {
-    if (gen !== state.loading) return;
-    if (String(err && err.message) === "stale") return;
     setStatus(`Could not load LP store data: ${esc(err.message || err)}`, true);
   }
 }
@@ -776,7 +750,7 @@ function renderPage() {
       if (c.key === "Item") {
         const link = `https://market.fuzzwork.co.uk/region/${encodeURIComponent(o.regionID)}/type/${encodeURIComponent(o.typeID)}/`;
         // The image server has no /icon art for blueprints (served via /bp) or
-        // SKINs (shown as the hull ship's render, resolved via ESI).
+        // SKINs (shown as the hull ship's render, resolved from local type names).
         let iconURL;
         if (o.bp) {
           iconURL = `https://images.evetech.net/types/${encodeURIComponent(o.typeID)}/bp?size=32`;
@@ -838,13 +812,7 @@ async function init() {
   $("modeSell").setAttribute("aria-pressed", String(state.mode === "sell"));
   $("modeBuy").setAttribute("aria-pressed", String(state.mode === "buy"));
   try {
-    const [corps, regions] = await Promise.all([
-      fetchJSON(`${API}?list=corporations`),
-      fetchJSON(`${API}?list=regions`),
-    ]);
-    state.corps = corps.slice().sort((a, b) => a.Corporation.localeCompare(b.Corporation));
-    for (const c of state.corps) state.corpName[String(c.corporationID)] = c.Corporation;
-    for (const r of regions) state.regions[r.regionID] = r.Region;
+    await loadData();
 
     corpSel.innerHTML = `<option value="${ALL}">★ All stores (combined)</option>` +
       state.corps.map((c) =>
@@ -852,15 +820,15 @@ async function init() {
     if (!state.corpName[state.corpId] && state.corpId !== ALL) state.corpId = "1000035";
     corpSel.value = state.corpId;
 
-    regionSel.innerHTML = regions.slice()
-      .sort((a, b) => a.Region.localeCompare(b.Region))
-      .map((r) => `<option value="${r.regionID}">${esc(r.Region)}</option>`).join("");
+    regionSel.innerHTML = Object.entries(state.regions)
+      .sort((a, b) => a[1].localeCompare(b[1]))
+      .map(([id, name]) => `<option value="${id}">${esc(name)}</option>`).join("");
     if (!state.regions[state.regionId]) state.regionId = FORGE;
     regionSel.value = String(state.regionId);
 
     await reload();
   } catch (err) {
-    setStatus(`Could not load the corporation and region lists: ${esc(err.message || err)}`, true);
+    setStatus(`Could not load local LP store data: ${esc(err.message || err)}`, true);
   }
 }
 
