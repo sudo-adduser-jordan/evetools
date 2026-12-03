@@ -111,6 +111,7 @@ h1 .sub{display:block;font-size:12px;color:var(--dim);font-weight:400;margin-top
 .stat-value{font-size:15px;font-weight:600;color:var(--text);line-height:1.4}
 .stat-value .num{font-family:var(--mono);color:var(--cyan)}
 .stat-value.tone-good .num{color:var(--green)}
+.stat-value.tone-ok .num{color:var(--amber)}
 .stat-value.tone-bad .num{color:var(--red)}
 .stat-sub{font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -391,7 +392,7 @@ const dynamicItemKeys = new Set();
 const numFmt = new Intl.NumberFormat("en-US");
 const dealFmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const fmt0 = (v) => (v == null || !isFinite(v) ? "—" : numFmt.format(Math.round(v)));
-const fmtDeal = (v) => (v == null || !isFinite(v) ? "—" : dealFmt.format(Math.min(v * 100, 999)) + "%");
+const fmtDeal = (v) => (v == null || !isFinite(v) ? "—" : dealFmt.format(Math.min(Math.abs(v), 999)) + "%");
 
 function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
@@ -541,8 +542,8 @@ function valueContract(c, items) {
   return {
     sellValue, buyValue, sellCost, buyCost, sellPriced, buyPriced, hasCapital, hasShip, hasAbyssal,
     count: items.length,
-    sellRatio: denom > 0 && sellPriced > 0 ? sellValue / denom : null,
-    buyRatio: denom > 0 && buyPriced > 0 ? buyValue / denom : null
+    sellPct: denom > 0 && sellPriced > 0 ? (sellValue / denom - 1) * 100 : null,
+    buyPct: denom > 0 && buyPriced > 0 ? (buyValue / denom - 1) * 100 : null
   };
 }
 
@@ -554,15 +555,14 @@ function inspected(o) {
     value: sell ? d.sellValue : d.buyValue,
     cost: sell ? d.sellCost : d.buyCost,
     priced: sell ? d.sellPriced : d.buyPriced,
-    ratio: sell ? d.sellRatio : d.buyRatio,
+    pct: sell ? d.sellPct : d.buyPct,
     count: d.count
   };
 }
 
 function dealClass(v) {
   if (v == null || !isFinite(v)) return "bad";
-  if (state.mode === "sell") return v >= 1.15 ? "good" : (v >= 0.9 ? "ok" : "bad");
-  return v <= 0.85 ? "good" : (v <= 1.1 ? "ok" : "bad");
+  return v >= 50 ? "good" : (v >= 0 ? "ok" : "bad");
 }
 
 function columns() {
@@ -570,7 +570,7 @@ function columns() {
     { key: "title", label: "Title", get: (o) => o.title || "" },
     { key: "type", label: "Type", get: (o) => TYPE_LABEL[o.type] || o.type },
     { key: "price", label: "Price (ISK)", num: true, get: (o) => o.price, fmt: formatIsk },
-    { key: "deal", label: "Deal", num: true, get: (o) => { const d = inspected(o); return d ? d.ratio : null; }, fmt: fmtDeal },
+    { key: "deal", label: "Deal", num: true, get: (o) => { const d = inspected(o); return d ? d.pct : null; }, fmt: fmtDeal },
     { key: "volume", label: "Volume", num: true, get: (o) => o.volume, fmt: fmt0 },
     { key: "buyout", label: "Buyout", num: true, get: (o) => o.buyout, fmt: formatIsk },
     { key: "copy", label: "Items", nosort: true, get: () => "" },
@@ -668,7 +668,7 @@ function renderStats(rows) {
     else if (o.type === "auction") auction++;
     ask += o.price || 0;
     const d = inspected(o);
-    if (d && d.ratio != null && (!best || d.ratio > best.ratio)) best = { ratio: d.ratio, o: o };
+    if (d && d.pct != null && (!best || d.pct > best.pct)) best = { pct: d.pct, o: o };
   }
   const reg = regionCache.get(state.regionId);
   const all = state.regionId === ALL_REGIONS;
@@ -677,6 +677,7 @@ function renderStats(rows) {
     el.innerHTML = value;
     el.title = title || "";
     el.classList.toggle("tone-good", tone === "good");
+    el.classList.toggle("tone-ok", tone === "ok");
     el.classList.toggle("tone-bad", tone === "bad");
     $(sId).textContent = sub || "";
     $(sId).title = sub || "";
@@ -690,9 +691,9 @@ function renderStats(rows) {
   set("statAsk", "statAskSub", "<span class=\"num\">" + fmt0(ask) + "</span> ISK",
     "sum of asking prices in view", "Total asking price over the filtered contracts");
   if (best) {
-    set("statDeal", "statDealSub", "<span class=\"num\">" + fmtDeal(best.ratio) + "</span>",
+    set("statDeal", "statDealSub", "<span class=\"num\">" + fmtDeal(best.pct) + "</span>",
       (best.o.title || ("Contract #" + best.o.contract_id)),
-      "Best included value as a percent of price in the current view", dealClass(best.ratio));
+      "Best deal: (included value − asking price) as a percent of asking price in the current view; green = gain, red = loss", dealClass(best.pct));
   } else {
     set("statDeal", "statDealSub", "—", "no priced contracts in view", "Best deal");
   }
@@ -767,8 +768,8 @@ function detailHTML(o) {
       "<td class=\"num\">" + value + "</td></tr>";
   }
   let head = "<div class=\"detail-head\"><strong>Items</strong> <span class=\"num\">" + items.length + "</span>";
-  if (d && d.ratio != null) {
-    head += "<span class=\"ratio " + dealClass(d.ratio) + "\">" + fmtDeal(d.ratio) + "</span>";
+  if (d && d.pct != null) {
+    head += "<span class=\"ratio " + dealClass(d.pct) + "\">" + fmtDeal(d.pct) + "</span>";
   }
   if (d) {
     head += "<span>Included " + formatIsk(d.value) + " ISK · Wanted " + formatIsk(d.cost) + " ISK · " + d.priced + " priced</span>";
@@ -808,8 +809,8 @@ function renderPage() {
         html += "<td class=\"loc\">" + esc(entityName(o.start_location_id)) + "</td>";
       } else if (c.key === "deal") {
         const d = inspected(o);
-        html += "<td class=\"num\">" + (d && d.ratio != null
-          ? "<span class=\"ratio " + dealClass(d.ratio) + "\">" + fmtDeal(d.ratio) + "</span>" : "—") + "</td>";
+        html += "<td class=\"num\">" + (d && d.pct != null
+          ? "<span class=\"ratio " + dealClass(d.pct) + "\">" + fmtDeal(d.pct) + "</span>" : "—") + "</td>";
       } else if (c.key === "issued" || c.key === "expires") {
         html += "<td class=\"date\">" + esc(shortDate(o[c.key === "issued" ? "date_issued" : "date_expired"])) + "</td>";
       } else {
