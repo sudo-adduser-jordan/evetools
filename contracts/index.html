@@ -436,7 +436,7 @@ function loadNames(rows) {
 }
 
 async function loadData() {
-  const label = "Loading local contract data";
+  const label = "Loading contract data";
   const files = [
     ["contracts.parquet"],
     ["names.parquet", ["id", "name"]],
@@ -924,7 +924,7 @@ async function init() {
     loadAllBtn.hidden = true;
     await reload();
   } catch (err) {
-    setStatus("Could not load local contract data: " + esc(err.message || err), true);
+    setStatus("Could not load contract data: " + esc(err.message || err), true);
   }
 }
 
