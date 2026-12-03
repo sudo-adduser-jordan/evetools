@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EVE Contracts — Public Contract Browser</title>
 <meta name="description" content="Browse EVE Online public contracts by region, with Jita item valuations from the local EVE data snapshot.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305090e'/%3E%3Cpath d='M7 9h18v14H7zM7 14h18M12 9v14' fill='none' stroke='%23c8a75a' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305090e'/%3E%3Cpath d='M7 9h18v14H7zM7 14h18M12 9v14' fill='none' stroke='%237fd4ef' stroke-width='2'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:"Shentox";font-display:swap;font-weight:600;font-style:normal;
   src:url("https://web.ccpgamescdn.com/aws/webfonts/shentox/webfonts-2.0/Shentox-SemiBold.woff2") format("woff2")}
@@ -30,8 +30,7 @@
   --faint:#46586a;
   --cyan:#7fd4ef;
   --cyan-dim:rgba(127,212,239,.13);
-  --gold:#c8a75a;
-  --gold-dim:rgba(200,167,90,.13);
+  --teal:#2dd4bf;
   --green:#8fd6a8;--amber:#d8a75a;--red:#e06a6a;
   --sans:"Rogan","Shentai","EVE Sans","Segoe UI",Verdana,"Helvetica Neue",Arial,sans-serif;
   --head:"Shentox","Rogan","Segoe UI",Verdana,"Helvetica Neue",Arial,sans-serif;
@@ -87,7 +86,7 @@ body{
 h1,.topbar .back,.field label,.seg button,.btn,thead th,.stat-label,.badge,.ratio{
   font-family:var(--head);
 }
-::selection{background:rgba(200,167,90,.28);color:#fff}
+::selection{background:rgba(127,212,239,.28);color:#fff}
 a{color:var(--cyan)}
 .wrap{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:20px 20px 60px}
 .topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
@@ -96,9 +95,9 @@ a{color:var(--cyan)}
   border:1px solid #33475a;border-radius:2px;padding:7px 12px;font-size:11px;
   letter-spacing:.1em;text-transform:uppercase;background:linear-gradient(#182430,#0e151d);
 }
-.topbar .back:hover{color:var(--gold);border-color:var(--gold)}
+.topbar .back:hover{color:var(--cyan);border-color:var(--cyan)}
 h1{font-size:16px;margin:0;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
-h1::before{content:"";display:inline-block;width:8px;height:8px;background:var(--gold);margin-right:10px;vertical-align:1px}
+h1::before{content:"";display:inline-block;width:8px;height:8px;background:var(--cyan);margin-right:10px;vertical-align:1px}
 h1 .sub{display:block;font-size:12px;color:var(--dim);font-weight:400;margin-top:4px;letter-spacing:0;text-transform:none}
 .stats{
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:10px;
@@ -110,7 +109,7 @@ h1 .sub{display:block;font-size:12px;color:var(--dim);font-weight:400;margin-top
 }
 .stat-label{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--dim)}
 .stat-value{font-size:15px;font-weight:600;color:var(--text);line-height:1.4}
-.stat-value .num{font-family:var(--mono);color:var(--gold)}
+.stat-value .num{font-family:var(--mono);color:var(--cyan)}
 .stat-value.tone-good .num{color:var(--green)}
 .stat-value.tone-bad .num{color:var(--red)}
 .stat-sub{font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -127,7 +126,7 @@ h1 .sub{display:block;font-size:12px;color:var(--dim);font-weight:400;margin-top
   background:rgba(4,8,12,.9);border:1px solid #26394b;color:var(--text);
   border-radius:2px;padding:7px 10px;font-size:13px;max-width:100%;font-family:var(--sans);
 }
-.field select:focus,.field input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 6px rgba(200,167,90,.25)}
+.field select:focus,.field input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 6px rgba(127,212,239,.25)}
 .field select option{background:#0a1219}
 #regionSel{max-width:300px}
 .seg{display:flex;border:1px solid #33475a;border-radius:2px;overflow:hidden;background:rgba(4,8,12,.9)}
@@ -137,9 +136,9 @@ h1 .sub{display:block;font-size:12px;color:var(--dim);font-weight:400;margin-top
 }
 .seg button+button{border-left:1px solid #33475a}
 .seg button:hover{color:var(--text)}
-.seg button[aria-pressed="true"]{background:var(--gold-dim);color:var(--gold);font-weight:600;box-shadow:inset 0 2px 0 var(--gold)}
+.seg button[aria-pressed="true"]{background:var(--cyan-dim);color:var(--cyan);font-weight:600;box-shadow:inset 0 2px 0 var(--cyan)}
 .check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);padding-bottom:8px;cursor:pointer;user-select:none}
-.check input{width:15px;height:15px;accent-color:var(--gold);cursor:pointer}
+.check input{width:15px;height:15px;accent-color:var(--cyan);cursor:pointer}
 .filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}
 .filters .field input{width:110px}
 .filters .field.search input{width:250px}
@@ -148,14 +147,15 @@ h1 .sub{display:block;font-size:12px;color:var(--dim);font-weight:400;margin-top
   border-radius:2px;padding:8px 16px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;
   cursor:pointer;font-weight:600;
 }
-.btn:hover{color:var(--gold);border-color:var(--gold);box-shadow:0 0 8px rgba(200,167,90,.20)}
+.btn:hover{color:var(--cyan);border-color:var(--cyan);box-shadow:0 0 8px rgba(127,212,239,.20)}
 .btn:active{transform:translateY(1px)}
 .btn.ghost{background:transparent;border-color:var(--line);color:var(--dim);font-weight:400}
 .btn.ghost:hover{color:var(--text);border-color:var(--dim);box-shadow:none}
 .btn:disabled{opacity:.35;cursor:default;box-shadow:none}
+.copy-items{padding:4px 8px;font-size:10px;white-space:nowrap}
 #status{font-size:12px;color:var(--dim);margin:10px 0;min-height:20px;letter-spacing:.02em}
 #status .bar{height:8px;background:#101922;margin-top:8px;overflow:hidden;width:100%;border:1px solid var(--line);border-radius:3px}
-#status .bar i{display:block;height:100%;background:var(--gold);width:0;transition:width .2s;box-shadow:0 0 6px rgba(200,167,90,.6)}
+#status .bar i{display:block;height:100%;background:var(--cyan);width:0;transition:width .2s;box-shadow:0 0 6px rgba(127,212,239,.6)}
 #status.error{color:var(--red)}
 #status b{color:var(--text)}
 .tablewrap{overflow-x:auto;border:1px solid var(--line);background:var(--glass-deep);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
@@ -165,23 +165,24 @@ thead th{
   font-size:10px;text-transform:uppercase;letter-spacing:.14em;text-align:left;font-weight:600;
   padding:9px 10px;border-bottom:1px solid var(--line-hi);white-space:nowrap;cursor:pointer;user-select:none;
 }
-thead th:hover{color:var(--gold)}
+thead th.static{cursor:default}
+thead th:hover{color:var(--cyan)}
 thead th.num,tbody td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
-thead th .arrow{color:var(--gold)}
+thead th .arrow{color:var(--cyan)}
 thead th[draggable="true"]{cursor:grab}
 thead th.dragging{opacity:.35;cursor:grabbing}
-thead th.drop-before{box-shadow:inset 2px 0 0 var(--gold)}
-thead th.drop-after{box-shadow:inset -2px 0 0 var(--gold)}
+thead th.drop-before{box-shadow:inset 2px 0 0 var(--cyan)}
+thead th.drop-after{box-shadow:inset -2px 0 0 var(--cyan)}
 tbody td{padding:6px 10px;border-bottom:1px solid #141e29;vertical-align:middle}
 tbody tr:nth-child(even){background:rgba(255,255,255,.012)}
 tbody tr.main-row{cursor:pointer}
-tbody tr.main-row:hover{background:var(--gold-dim)}
-tbody tr.expanded{background:rgba(200,167,90,.08)}
+tbody tr.main-row:hover{background:var(--cyan-dim)}
+tbody tr.expanded{background:rgba(127,212,239,.08)}
 td.title{white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis}
 td.title .chev{color:var(--faint);display:inline-block;width:14px;font-family:var(--mono)}
 td.title.empty{color:var(--faint)}
 .badge{display:inline-block;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;padding:2px 7px;border-radius:2px;border:1px solid var(--line-hi);color:var(--dim);white-space:nowrap}
-.badge.item_exchange{color:var(--gold);border-color:rgba(200,167,90,.35);background:rgba(200,167,90,.07)}
+.badge.item_exchange{color:var(--teal);border-color:rgba(45,212,191,.35);background:rgba(45,212,191,.07)}
 .badge.auction{color:var(--cyan);border-color:rgba(127,212,239,.35);background:rgba(127,212,239,.07)}
 td.loc{white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
 td.loc .arrow{color:var(--faint);margin:0 5px}
@@ -192,7 +193,7 @@ td.date{white-space:nowrap}
 .ratio.bad{color:var(--red);border-color:rgba(224,106,106,.30);background:rgba(224,106,106,.06)}
 .detail-row>td{padding:0 10px 12px 10px;background:rgba(4,8,12,.65)}
 .detail{
-  border:1px solid var(--line);border-left:2px solid var(--gold);border-radius:2px;
+  border:1px solid var(--line);border-left:2px solid var(--cyan);border-radius:2px;
   padding:10px 12px;background:rgba(9,15,22,.9);
 }
 .detail-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:8px;font-size:11px;color:var(--dim);letter-spacing:.06em}
@@ -315,7 +316,7 @@ import { readParquet } from "../js/parquet-client.js";
 const DATA = "../data/";
 const FORGE = 10000002;
 const PAGE_SIZE = 100;
-const SETTINGS_KEY = "evetools.contracts.settings.v1";
+const SETTINGS_KEY = "evetools.contracts.settings.v2";
 const TYPE_LABEL = {
   item_exchange: "Item exchange",
   auction: "Auction"
@@ -476,14 +477,15 @@ function columns() {
     { key: "title", label: "Title", get: (o) => o.title || "" },
     { key: "type", label: "Type", get: (o) => TYPE_LABEL[o.type] || o.type },
     { key: "price", label: "Price (ISK)", num: true, get: (o) => o.price, fmt: fmt2 },
-    { key: "buyout", label: "Buyout", num: true, get: (o) => o.buyout, fmt: fmt2 },
+    { key: "deal", label: "Deal", num: true, get: (o) => { const d = inspected(o); return d ? d.ratio : null; }, fmt: (v) => (v == null ? "—" : num2Fmt.format(v) + "×") },
     { key: "volume", label: "Volume", num: true, get: (o) => o.volume, fmt: fmt0 },
+    { key: "buyout", label: "Buyout", num: true, get: (o) => o.buyout, fmt: fmt2 },
+    { key: "copy", label: "Items", nosort: true, get: () => "" },
     { key: "issuer", label: "Issuer", get: (o) => entityName(o.issuer_id) },
     { key: "corp", label: "Corporation", get: (o) => entityName(o.issuer_corporation_id) },
     { key: "location", label: "Location", get: (o) => entityName(o.start_location_id) },
     { key: "issued", label: "Issued", get: (o) => shortDate(o.date_issued) },
-    { key: "expires", label: "Expires", get: (o) => shortDate(o.date_expired) },
-    { key: "deal", label: "Deal", num: true, get: (o) => { const d = inspected(o); return d ? d.ratio : null; }, fmt: (v) => (v == null ? "—" : num2Fmt.format(v) + "×") }
+    { key: "expires", label: "Expires", get: (o) => shortDate(o.date_expired) }
   ];
 }
 
@@ -595,6 +597,7 @@ function renderStats(rows) {
 function renderHead() {
   const cols = orderedColumns();
   headRow.innerHTML = cols.map((c) => {
+    if (c.nosort) return "<th data-key=\"\" class=\"static\" title=\"Copy the contract item list\">" + esc(c.label) + "</th>";
     const arrow = c.key === state.sortKey
       ? " <span class=\"arrow\">" + (state.sortDir === 1 ? "▲" : "▼") + "</span>" : "";
     return "<th draggable=\"true\" data-key=\"" + c.key + "\" class=\"" + (c.num ? "num" : "") +
@@ -603,6 +606,7 @@ function renderHead() {
   let dragKey = null;
   headRow.querySelectorAll("th").forEach((th) => {
     const k = th.getAttribute("data-key");
+    if (!k) return;
     th.addEventListener("click", () => {
       if (state.sortKey === k) state.sortDir *= -1;
       else { state.sortKey = k; state.sortDir = (k === "title" || k === "issuer" || k === "corp" || k === "location" || k === "type") ? 1 : -1; }
@@ -688,6 +692,9 @@ function renderPage() {
       if (c.key === "title") {
         html += "<td class=\"title" + (o.title ? "" : " empty") + "\"><span class=\"chev\">" + (open ? "▾" : "▸") +
           "</span>" + esc(o.title || "(no title)") + "</td>";
+      } else if (c.key === "copy") {
+        html += "<td><button type=\"button\" class=\"btn ghost copy-items\" data-id=\"" + o.contract_id +
+          "\" title=\"Copy item list\" aria-label=\"Copy item list for contract " + o.contract_id + "\">Copy items</button></td>";
       } else if (c.key === "type") {
         html += "<td><span class=\"badge " + esc(o.type) + "\">" + esc(TYPE_LABEL[o.type] || o.type) + "</span></td>";
       } else if (c.key === "location") {
@@ -716,6 +723,32 @@ function renderPage() {
 }
 
 async function loadPrices() { /* prices come from the local snapshot */ }
+
+async function copyItems(id, button) {
+  const items = itemsByContract.get(id) || [];
+  const text = items.map((it) =>
+    (it.is_included ? "Included  " : "Wanted    ") + fmt0(it.quantity) + "x " + entityName(it.type_id)
+  ).join("\n");
+  let copied = false;
+  if (text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch (err) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { copied = document.execCommand("copy"); } catch (e) {}
+      ta.remove();
+    }
+  }
+  button.textContent = copied ? "Copied" : "No items";
+  window.setTimeout(() => { button.textContent = "Copy items"; }, 1200);
+}
 
 async function toggleRow(id) {
   if (state.expanded === id) { state.expanded = null; renderPage(); return; }
@@ -806,6 +839,8 @@ $("nextPage").addEventListener("click", () => {
   if ((state.page + 1) * PAGE_SIZE < state.filtered.length) { state.page++; renderPage(); }
 });
 bodyRows.addEventListener("click", (e) => {
+  const btn = e.target.closest("button.copy-items");
+  if (btn) { copyItems(Number(btn.getAttribute("data-id")), btn); return; }
   const tr = e.target.closest("tr[data-id]");
   if (tr) toggleRow(Number(tr.getAttribute("data-id")));
 });
