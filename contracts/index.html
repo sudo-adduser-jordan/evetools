@@ -277,6 +277,9 @@ td.date{white-space:nowrap}
       <label class="check" for="hideShips" title="Hide contracts offering any ship hull">
         <input type="checkbox" id="hideShips"> Hide ships
       </label>
+      <label class="check" for="hideAbyssals" title="Hide contracts offering rolled abyssal or mutated modules and drones">
+        <input type="checkbox" id="hideAbyssals"> Hide abyssals
+      </label>
       <button type="button" class="btn" id="loadAll">Load all pages</button>
     </div>
   </section>
@@ -358,7 +361,7 @@ const BLUEPRINT_GROUPS = new Set([
 
 const $ = (id) => document.getElementById(id);
 const regionSel = $("regionSel"), typeSel = $("typeSel"), hideExpired = $("hideExpired");
-const hideCapitals = $("hideCapitals"), hideShips = $("hideShips");
+const hideCapitals = $("hideCapitals"), hideShips = $("hideShips"), hideAbyssals = $("hideAbyssals");
 const statusEl = $("status"), headRow = $("headRow"), bodyRows = $("bodyRows"), pageInfo = $("pageInfo");
 const loadAllBtn = $("loadAll");
 
@@ -384,6 +387,7 @@ const capitalTypeIds = new Set();
 const shipTypeIds = new Set();
 const blueprintTypeIds = new Set();
 const dealCache = new Map();
+const dynamicItemKeys = new Set();
 
 const numFmt = new Intl.NumberFormat("en-US");
 const dealFmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
@@ -431,13 +435,17 @@ function loadNames(rows) {
 
 async function loadData() {
   setStatus("Loading local contract data…");
-  const [rows, names, prices, items, types] = await Promise.all([
+  const [rows, names, prices, items, types, dynamicItems] = await Promise.all([
     readParquet(DATA + "contracts.parquet"),
     readParquet(DATA + "names.parquet", ["id", "name"]),
     readParquet(DATA + "prices.parquet", ["region_id", "type_id", "sell", "buy"]),
-    readParquet(DATA + "contract_items.parquet", ["contract_id", "type_id", "quantity", "is_included"]),
+    readParquet(DATA + "contract_items.parquet", ["contract_id", "item_id", "type_id", "quantity", "is_included"]),
     readParquet(DATA + "types.parquet", ["_key", "groupID"]),
+    readParquet(DATA + "contract_dynamic_items.parquet", ["contract_id", "item_id"]),
   ]);
+  for (const d of dynamicItems) {
+    dynamicItemKeys.add(Number(d.contract_id) + ":" + Number(d.item_id));
+  }
   loadNames(names);
   for (const t of types) {
     const group = Number(t.groupID);
@@ -454,7 +462,8 @@ async function loadData() {
     const id = Number(it.contract_id);
     if (!itemsByContract.has(id)) itemsByContract.set(id, []);
     itemsByContract.get(id).push({
-      type_id: Number(it.type_id), quantity: Number(it.quantity), is_included: Boolean(it.is_included)
+      type_id: Number(it.type_id), quantity: Number(it.quantity), is_included: Boolean(it.is_included),
+      is_abyssal: dynamicItemKeys.has(id + ":" + Number(it.item_id))
     });
   }
   const regions = new Set();
@@ -491,18 +500,20 @@ function readFilters() {
     q: $("fSearch").value.trim().toLowerCase(),
     hideExpired: hideExpired.checked,
     hideCapitals: hideCapitals.checked,
-    hideShips: hideShips.checked
+    hideShips: hideShips.checked,
+    hideAbyssals: hideAbyssals.checked
   };
 }
 
 function valueContract(c, items) {
   let sellValue = 0, buyValue = 0, sellCost = 0, buyCost = 0, sellPriced = 0, buyPriced = 0;
-  let hasCapital = false, hasShip = false;
+  let hasCapital = false, hasShip = false, hasAbyssal = false;
   for (const it of items) {
     if (blueprintTypeIds.has(it.type_id)) continue;
     if (it.is_included) {
       if (capitalTypeIds.has(it.type_id)) hasCapital = true;
       if (shipTypeIds.has(it.type_id)) hasShip = true;
+      if (it.is_abyssal) hasAbyssal = true;
     }
     const p = priceCache.get(it.type_id);
     if (!p) continue;
@@ -516,7 +527,7 @@ function valueContract(c, items) {
   }
   const denom = Number(c.type === "auction" && c.buyout > 0 ? c.buyout : c.price);
   return {
-    sellValue, buyValue, sellCost, buyCost, sellPriced, buyPriced, hasCapital, hasShip,
+    sellValue, buyValue, sellCost, buyCost, sellPriced, buyPriced, hasCapital, hasShip, hasAbyssal,
     count: items.length,
     sellRatio: denom > 0 && sellPriced > 0 ? sellValue / denom : null,
     buyRatio: denom > 0 && buyPriced > 0 ? buyValue / denom : null
@@ -589,9 +600,10 @@ function applyView(extraStatus) {
   let rows = state.offers;
   if (f.type) rows = rows.filter((o) => o.type === f.type);
   if (f.hideExpired) rows = rows.filter((o) => !(o.expireTime < Date.now()));
-  if (f.hideCapitals || f.hideShips) rows = rows.filter((o) => {
+  if (f.hideCapitals || f.hideShips || f.hideAbyssals) rows = rows.filter((o) => {
     const d = dealCache.get(Number(o.contract_id));
-    return !d || !((f.hideCapitals && d.hasCapital) || (f.hideShips && d.hasShip));
+    return !d || !((f.hideCapitals && d.hasCapital) || (f.hideShips && d.hasShip) ||
+      (f.hideAbyssals && d.hasAbyssal));
   });
   rows = rows.filter((o) => {
     if (f.priceMin != null && !(o.price >= f.priceMin)) return false;
@@ -632,7 +644,8 @@ function applyView(extraStatus) {
     numFmt.format(state.offers.length) + " contracts shown" +
     (f.hideExpired ? " · active only" : "") +
     (f.hideCapitals ? " · capitals hidden" : "") +
-    (f.hideShips ? " · ships hidden" : "") + (extraStatus || ""));
+    (f.hideShips ? " · ships hidden" : "") +
+    (f.hideAbyssals ? " · abyssals hidden" : "") + (extraStatus || ""));
 }
 
 function renderStats(rows) {
@@ -864,7 +877,8 @@ function persist() {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
       regionId: state.regionId, mode: state.mode,
       hideExpired: hideExpired.checked, hideCapitals: hideCapitals.checked,
-      hideShips: hideShips.checked, order: state.order || null
+      hideShips: hideShips.checked, hideAbyssals: hideAbyssals.checked,
+      order: state.order || null
     }));
   } catch (e) {}
 }
@@ -877,6 +891,7 @@ function restore() {
     if (typeof s.hideExpired === "boolean") hideExpired.checked = s.hideExpired;
     if (typeof s.hideCapitals === "boolean") hideCapitals.checked = s.hideCapitals;
     if (typeof s.hideShips === "boolean") hideShips.checked = s.hideShips;
+    if (typeof s.hideAbyssals === "boolean") hideAbyssals.checked = s.hideAbyssals;
     if (Array.isArray(s.order) && s.order.length) {
       state.order = s.order.filter((k) => typeof k === "string");
       if (!state.order.includes("copyId")) {
@@ -932,6 +947,7 @@ $("modeBuy").addEventListener("click", () => {
 hideExpired.addEventListener("change", () => { persist(); state.page = 0; applyView(); });
 hideCapitals.addEventListener("change", () => { persist(); state.page = 0; applyView(); });
 hideShips.addEventListener("change", () => { persist(); state.page = 0; applyView(); });
+hideAbyssals.addEventListener("change", () => { persist(); state.page = 0; applyView(); });
 for (const id of ["fPriceMin", "fPriceMax", "fBuyoutMin", "fSearch"]) {
   $(id).addEventListener("input", () => { state.page = 0; applyView(); });
 }
