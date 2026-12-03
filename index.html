@@ -6,12 +6,12 @@
     <meta name="robots" content="index,follow" />
     <meta
       name="description"
-      content="EVE Online tools: an LP store calculator with live Jita pricing, Janice item appraisal, the EVE Market Browser, EVE Industry planning, zTripwire wormhole mapping, Marketmailer arbitrage alerts, and COSMOS mission trackers for all eight empire and pirate lines."
+      content="EVE Online tools: an LP store calculator with live Jita pricing, Janice item appraisal, the EVE Market Browser, EVE Industry profitability rankings, a public contract browser, zTripwire wormhole mapping, Marketmailer arbitrage alerts, and COSMOS mission trackers for all eight empire and pirate lines."
     />
     <meta property="og:title" content="EVE Tools" />
     <meta
       property="og:description"
-      content="LP store calculator with live Jita pricing, Janice item appraisal, the EVE Market Browser, EVE Industry, zTripwire wormhole mapping, Marketmailer, and COSMOS trackers."
+      content="LP store calculator with live Jita pricing, Janice item appraisal, the EVE Market Browser, EVE Industry rankings, a public contract browser, zTripwire wormhole mapping, Marketmailer, and COSMOS trackers."
     />
     <meta property="og:type" content="website" />
     <title>eve tools</title>
@@ -157,16 +157,17 @@
       .gate {
         position: relative; z-index: 1;
         flex: 1; width: 100%; max-width: 1200px; margin: 0 auto;
-        display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 4fr); grid-template-rows: repeat(6, 1fr);
+        display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 4fr); grid-template-rows: repeat(7, 1fr);
       }
       .gate-panel.gate-cosmos { grid-column: 1; grid-row: 1 / -1; border-right: 1px solid var(--line); padding: clamp(22px, 3vw, 40px); }
-      .gate-lp, .gate-janice, .gate-market, .gate-industry, .gate-gatecamp, .gate-tripwire { grid-column: 2; }
+      .gate-lp, .gate-janice, .gate-market, .gate-industry, .gate-contracts, .gate-gatecamp, .gate-tripwire { grid-column: 2; }
       .gate-lp { grid-row: 1; }
       .gate-janice { grid-row: 2; }
       .gate-market { grid-row: 3; }
-      .gate-gatecamp { grid-row: 4; }
-      .gate-industry { grid-row: 5; }
-      .gate-tripwire { grid-row: 6; }
+      .gate-contracts { grid-row: 4; }
+      .gate-gatecamp { grid-row: 5; }
+      .gate-industry { grid-row: 6; }
+      .gate-tripwire { grid-row: 7; }
       .gate-panel {
         --accent: var(--cyan);
         --accent-dim: var(--cyan-dim);
@@ -178,11 +179,12 @@
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
         transition: background-color .18s;
       }
-      .gate-market, .gate-industry, .gate-gatecamp, .gate-lp, .gate-tripwire { border-top: 1px solid var(--line); }
+      .gate-market, .gate-industry, .gate-contracts, .gate-gatecamp, .gate-lp, .gate-tripwire { border-top: 1px solid var(--line); }
       .gate-lp { --accent: var(--cyan); --accent-dim: var(--cyan-dim); }
       .gate-janice { --accent: var(--gold); --accent-dim: rgba(200, 167, 90, .13); }
       .gate-market { --accent: var(--steel); --accent-dim: var(--steel-dim); }
       .gate-industry { --accent: var(--amber); --accent-dim: rgba(216, 167, 90, .13); }
+      .gate-contracts { --accent: var(--gold); --accent-dim: rgba(200, 167, 90, .13); }
       .gate-gatecamp { --accent: var(--red); --accent-dim: rgba(224, 106, 106, .13); }
       .gate-tripwire { --accent: var(--ion); --accent-dim: var(--ion-dim); }
       .gate-cosmos { --accent: var(--green); --accent-dim: rgba(143, 214, 168, .13); }
@@ -300,12 +302,12 @@
       @media (max-width: 1024px) {
         .gate { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; align-content: start; }
         /* Collapse the explicit placement so the panels stack in source order. */
-        .gate-lp, .gate-janice, .gate-market, .gate-industry, .gate-gatecamp, .gate-tripwire, .gate-cosmos {
+        .gate-lp, .gate-janice, .gate-market, .gate-industry, .gate-contracts, .gate-gatecamp, .gate-tripwire, .gate-cosmos {
           grid-column: 1; grid-row: auto;
         }
         .gate-panel { padding: 26px 20px; gap: 12px; justify-content: flex-start; }
         .gate-panel.gate-cosmos { padding: 26px 20px; border-right: none; border-bottom: 1px solid var(--line); }
-        .gate-market, .gate-industry, .gate-gatecamp, .gate-lp, .gate-tripwire { border-top: 1px solid var(--line); }
+        .gate-market, .gate-industry, .gate-contracts, .gate-gatecamp, .gate-lp, .gate-tripwire { border-top: 1px solid var(--line); }
         .gate-panel.list-item {
           display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 22px 20px;
         }
@@ -411,6 +413,24 @@
         </div>
       </article>
 
+      <article class="gate-panel list-item gate-contracts">
+        <a class="panel-icon" href="contracts/index.html" aria-label="Open EVE Contract Browser">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="16" rx="2" />
+            <path d="M4 9h16" />
+            <path d="M10 9v11" />
+            <path d="M13 13h4M13 16h4" />
+          </svg>
+        </a>
+        <div class="list-body">
+          <div class="list-copy">
+            <h2>EVE Contract Browser <span class="beta-tag">New</span></h2>
+            <p class="lead">Browse public contracts by region, with live Jita valuations.</p>
+          </div>
+          <a class="panel-cta" href="contracts/index.html" aria-label="Open EVE Contract Browser">Open <span class="arrow">&#8594;</span></a>
+        </div>
+      </article>
+
       <article class="gate-panel list-item gate-gatecamp">
         <a rel="noopener noreferrer" target="_blank" class="panel-icon" href="https://eve-gatecheck.space/eve/" aria-label="Open EVE Gatecamp Check">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -429,7 +449,7 @@
       </article>
 
       <article class="gate-panel list-item gate-industry">
-        <a rel="noopener noreferrer" target="_blank" class="panel-icon" href="https://ravworks.com/" aria-label="Open EVE Industry">
+        <a class="panel-icon" href="industry/index.html" aria-label="Open EVE Industry">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="3" />
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
@@ -437,10 +457,10 @@
         </a>
         <div class="list-body">
           <div class="list-copy">
-            <h2>EVE Industry</h2>
-            <p class="lead">Plan production and track jobs with EVE SSO.</p>
+            <h2>EVE Industry <span class="beta-tag">New</span></h2>
+            <p class="lead">Every manufacturing blueprint ranked by profit, priced in Jita.</p>
           </div>
-          <a rel="noopener noreferrer" target="_blank" class="panel-cta" href="https://ravworks.com/" aria-label="Open EVE Industry">Open <span class="arrow">&#8594;</span></a>
+          <a class="panel-cta" href="industry/index.html" aria-label="Open EVE Industry">Open <span class="arrow">&#8594;</span></a>
         </div>
       </article>
 
@@ -467,7 +487,8 @@
       <span>Market data from EVE ESI · Static data © Fenris Creations (formerly CCP Games) · Not affiliated with Fenris Creations</span>
       <a rel="noopener noreferrer" target="_blank" href="https://janice.e-351.com/">Janice</a>
       <a rel="noopener noreferrer" target="_blank" href="https://evemarketbrowser.com/">EVE Market Browser</a>
-      <a rel="noopener noreferrer" target="_blank" href="https://ravworks.com/">EVE Industry</a>
+      <a href="contracts/index.html">Contracts</a>
+      <a href="industry/index.html">EVE Industry</a>
       <a rel="noopener noreferrer" target="_blank" href="https://eve-gatecheck.space/eve/">EVE Gatecamp Check</a>
       <a href="lp/index.html">LP Store</a>
       <a href="cosmos/index.html">COSMOS tracker</a>
