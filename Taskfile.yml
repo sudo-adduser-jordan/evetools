@@ -10,6 +10,7 @@ vars:
   SDE_TABLES: 'types'
   MARKET_URL: 'https://data.everef.net/market-orders/market-orders-latest.v3.csv.bz2'
   CONTRACTS_URL: 'https://data.everef.net/public-contracts/public-contracts-latest.v2.tar.bz2'
+  STRUCTURES_URL: 'https://data.everef.net/structures/structures-latest.v2.json'
 
 tasks:
   default:
@@ -106,6 +107,7 @@ tasks:
         if [ ! -f '{{.CACHE_DIR}}/sde.zip' ]; then
           curl -fsSL --retry 3 --max-time 600 -o '{{.CACHE_DIR}}/sde.zip' '{{.SDE_URL}}'
         fi
+        curl -fsSL --retry 3 --max-time 300 -o '{{.CACHE_DIR}}/structures.json' '{{.STRUCTURES_URL}}'
         for table in mapRegions mapSolarSystems mapConstellations npcCorporations blueprints; do
           unzip -o -q '{{.CACHE_DIR}}/sde.zip' "${table}.jsonl" -d '{{.CACHE_DIR}}/sde'
         done
@@ -125,7 +127,7 @@ tasks:
         done
         if ! ls '{{.CACHE_DIR}}'/names/esi_*.json >/dev/null 2>&1; then echo '[]' > '{{.CACHE_DIR}}/names/esi_0000.json'; fi
         printf '\033[1;34mnames\033[0m %s\n' 'converting names to Parquet'
-        '{{.DUCKDB}}' -no-agent -c "COPY (SELECT _key AS id, name.en AS name, 'type' AS kind FROM read_parquet('{{.DATA_DIR}}/types.parquet') WHERE name.en IS NOT NULL UNION ALL SELECT _key, name.en, 'region' FROM read_json_auto('{{.CACHE_DIR}}/sde/mapRegions.jsonl', sample_size=-1) WHERE name.en IS NOT NULL UNION ALL SELECT _key, name.en, 'system' FROM read_json_auto('{{.CACHE_DIR}}/sde/mapSolarSystems.jsonl', sample_size=-1) WHERE name.en IS NOT NULL UNION ALL SELECT _key, name.en, 'constellation' FROM read_json_auto('{{.CACHE_DIR}}/sde/mapConstellations.jsonl', sample_size=-1) WHERE name.en IS NOT NULL UNION ALL SELECT _key, name.en, 'corporation' FROM read_json_auto('{{.CACHE_DIR}}/sde/npcCorporations.jsonl', sample_size=-1) WHERE name.en IS NOT NULL UNION ALL SELECT id, name, 'entity' FROM read_json_auto('{{.CACHE_DIR}}/names/esi_*.json', sample_size=-1, union_by_name=true) WHERE name <> '') TO '{{.DATA_DIR}}/names.parquet' (FORMAT PARQUET, COMPRESSION SNAPPY)"
+        '{{.DUCKDB}}' -no-agent -c "COPY (SELECT _key AS id, name.en AS name, 'type' AS kind FROM read_parquet('{{.DATA_DIR}}/types.parquet') WHERE name.en IS NOT NULL UNION ALL SELECT _key, name.en, 'region' FROM read_json_auto('{{.CACHE_DIR}}/sde/mapRegions.jsonl', sample_size=-1) WHERE name.en IS NOT NULL UNION ALL SELECT _key, name.en, 'system' FROM read_json_auto('{{.CACHE_DIR}}/sde/mapSolarSystems.jsonl', sample_size=-1) WHERE name.en IS NOT NULL UNION ALL SELECT _key, name.en, 'constellation' FROM read_json_auto('{{.CACHE_DIR}}/sde/mapConstellations.jsonl', sample_size=-1) WHERE name.en IS NOT NULL UNION ALL SELECT _key, name.en, 'corporation' FROM read_json_auto('{{.CACHE_DIR}}/sde/npcCorporations.jsonl', sample_size=-1) WHERE name.en IS NOT NULL UNION ALL SELECT id, name, 'entity' FROM read_json_auto('{{.CACHE_DIR}}/names/esi_*.json', sample_size=-1, union_by_name=true) WHERE name <> '' UNION ALL SELECT CAST(key AS BIGINT) AS id, json_extract_string(value, '$.name') AS name, 'structure' AS kind FROM (SELECT json(content) AS j FROM read_text('{{.CACHE_DIR}}/structures.json')), json_each(j) WHERE json_extract_string(value, '$.name') IS NOT NULL) TO '{{.DATA_DIR}}/names.parquet' (FORMAT PARQUET, COMPRESSION SNAPPY)"
         printf '\033[1;32mnames\033[0m %s\n' 'done'
 
   industry:

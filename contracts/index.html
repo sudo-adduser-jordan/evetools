@@ -185,7 +185,8 @@ td.title.empty{color:var(--faint)}
 .badge{display:inline-block;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;padding:2px 7px;border-radius:2px;border:1px solid var(--line-hi);color:var(--dim);white-space:nowrap}
 .badge.item_exchange{color:var(--teal);border-color:rgba(45,212,191,.35);background:rgba(45,212,191,.07)}
 .badge.auction{color:var(--cyan);border-color:rgba(127,212,239,.35);background:rgba(127,212,239,.07)}
-td.loc{white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.badge.player-station{color:var(--amber);border-color:rgba(216,167,90,.35);background:rgba(216,167,90,.07);margin-right:6px}
+td.loc{white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis}
 td.loc .arrow{color:var(--faint);margin:0 5px}
 td.date{white-space:nowrap}
 .ratio{display:inline-block;text-align:center;white-space:nowrap;font-family:var(--mono);font-weight:600;padding:2px 8px;border-radius:2px;border:1px solid transparent}
@@ -282,6 +283,9 @@ td.date{white-space:nowrap}
       <label class="check" for="hideWanted" title="Hide contracts asking for items (including PLEX) instead of paying ISK">
         <input type="checkbox" id="hideWanted"> Hide PLEX / item wanted
       </label>
+      <label class="check" for="hidePlayerStations" title="Hide contracts located at player-owned Upwell structures">
+        <input type="checkbox" id="hidePlayerStations"> Hide player stations
+      </label>
       <button type="button" class="btn" id="loadAll">Load all pages</button>
     </div>
   </section>
@@ -365,7 +369,7 @@ const BLUEPRINT_GROUPS = new Set([
 const $ = (id) => document.getElementById(id);
 const regionSel = $("regionSel"), typeSel = $("typeSel"), hideExpired = $("hideExpired");
 const hideCapitals = $("hideCapitals"), hideShips = $("hideShips"), hideAbyssals = $("hideAbyssals");
-const hideWanted = $("hideWanted");
+const hideWanted = $("hideWanted"), hidePlayerStations = $("hidePlayerStations");
 const statusEl = $("status"), headRow = $("headRow"), bodyRows = $("bodyRows"), pageInfo = $("pageInfo");
 const loadAllBtn = $("loadAll");
 
@@ -385,6 +389,7 @@ const state = {
 
 const regionCache = new Map();
 const nameCache = new Map();
+const playerStructureIds = new Set();
 const priceCache = new Map();
 const itemsByContract = new Map();
 const capitalTypeIds = new Set();
@@ -427,7 +432,13 @@ function regionName(id) {
 
 function entityName(id) {
   if (!id) return "—";
-  return nameCache.get(id) || ("#" + id);
+  const n = Number(id);
+  return nameCache.get(n) || (n > 2147483647 ? ("Player structure #" + id) : ("#" + id));
+}
+
+function isPlayerStation(id) {
+  const n = Number(id);
+  return playerStructureIds.has(n) || n > 2147483647;
 }
 
 function enrich(c, regionId) {
@@ -439,14 +450,18 @@ function enrich(c, regionId) {
 }
 
 function loadNames(rows) {
-  for (const row of rows) nameCache.set(Number(row.id), row.name);
+  for (const row of rows) {
+    const id = Number(row.id);
+    nameCache.set(id, row.name);
+    if (row.kind === "structure") playerStructureIds.add(id);
+  }
 }
 
 async function loadData() {
   const label = "Loading contract data";
   const files = [
     ["contracts.parquet"],
-    ["names.parquet", ["id", "name"]],
+    ["names.parquet", ["id", "name", "kind"]],
     ["prices.parquet", ["region_id", "type_id", "sell", "buy"]],
     ["contract_items.parquet", ["contract_id", "item_id", "type_id", "quantity", "is_included"]],
     ["types.parquet", ["_key", "groupID"]],
@@ -519,7 +534,8 @@ function readFilters() {
     hideCapitals: hideCapitals.checked,
     hideShips: hideShips.checked,
     hideAbyssals: hideAbyssals.checked,
-    hideWanted: hideWanted.checked
+    hideWanted: hideWanted.checked,
+    hidePlayerStations: hidePlayerStations.checked
   };
 }
 
@@ -575,8 +591,8 @@ function columns() {
   return [
     { key: "title", label: "Title", get: (o) => o.title || "" },
     { key: "type", label: "Type", get: (o) => TYPE_LABEL[o.type] || o.type },
-    { key: "price", label: "Price (ISK)", num: true, get: (o) => o.price, fmt: formatIsk },
     { key: "deal", label: "Deal", num: true, get: (o) => { const d = inspected(o); return d ? d.pct : null; }, fmt: fmtDeal },
+    { key: "price", label: "Price (ISK)", num: true, get: (o) => o.price, fmt: formatIsk },
     { key: "volume", label: "Volume", num: true, get: (o) => o.volume, fmt: fmt0 },
     { key: "buyout", label: "Buyout", num: true, get: (o) => o.buyout, fmt: formatIsk },
     { key: "copy", label: "Items", nosort: true, get: () => "" },
@@ -618,7 +634,8 @@ function applyView(extraStatus) {
   let rows = state.offers;
   if (f.type) rows = rows.filter((o) => o.type === f.type);
   if (f.hideExpired) rows = rows.filter((o) => !(o.expireTime < Date.now()));
-  if (f.hideCapitals || f.hideShips || f.hideAbyssals || f.hideWanted) rows = rows.filter((o) => {
+  if (f.hideCapitals || f.hideShips || f.hideAbyssals || f.hideWanted || f.hidePlayerStations) rows = rows.filter((o) => {
+    if (f.hidePlayerStations && isPlayerStation(o.start_location_id)) return false;
     const d = dealCache.get(Number(o.contract_id));
     return !d || !((f.hideCapitals && d.hasCapital) || (f.hideShips && d.hasShip) ||
       (f.hideAbyssals && d.hasAbyssal) || (f.hideWanted && d.hasWanted));
@@ -665,7 +682,8 @@ function applyView(extraStatus) {
     (f.hideCapitals ? " · capitals hidden" : "") +
     (f.hideShips ? " · ships hidden" : "") +
     (f.hideAbyssals ? " · abyssals hidden" : "") +
-    (f.hideWanted ? " · PLEX / item wanted hidden" : "") + (extraStatus || ""));
+    (f.hideWanted ? " · PLEX / item wanted hidden" : "") +
+    (f.hidePlayerStations ? " · player stations hidden" : "") + (extraStatus || ""));
 }
 
 function renderStats(rows) {
@@ -813,7 +831,9 @@ function renderPage() {
       } else if (c.key === "type") {
         html += "<td><span class=\"badge " + esc(o.type) + "\">" + esc(TYPE_LABEL[o.type] || o.type) + "</span></td>";
       } else if (c.key === "location") {
-        html += "<td class=\"loc\">" + esc(entityName(o.start_location_id)) + "</td>";
+        const badge = isPlayerStation(o.start_location_id)
+          ? "<span class=\"badge player-station\" title=\"Player-owned structure\">Player station</span>" : "";
+        html += "<td class=\"loc\">" + badge + esc(entityName(o.start_location_id)) + "</td>";
       } else if (c.key === "deal") {
         const d = inspected(o);
         html += "<td class=\"num\">" + (d && d.pct != null
@@ -900,7 +920,7 @@ function persist() {
       regionId: state.regionId, mode: state.mode,
       hideExpired: hideExpired.checked, hideCapitals: hideCapitals.checked,
       hideShips: hideShips.checked, hideAbyssals: hideAbyssals.checked,
-      hideWanted: hideWanted.checked,
+      hideWanted: hideWanted.checked, hidePlayerStations: hidePlayerStations.checked,
       order: state.order || null
     }));
   } catch (e) {}
@@ -919,12 +939,18 @@ function restore() {
     if (typeof s.hideShips === "boolean") hideShips.checked = s.hideShips;
     if (typeof s.hideAbyssals === "boolean") hideAbyssals.checked = s.hideAbyssals;
     if (typeof s.hideWanted === "boolean") hideWanted.checked = s.hideWanted;
+    if (typeof s.hidePlayerStations === "boolean") hidePlayerStations.checked = s.hidePlayerStations;
     if (Array.isArray(s.order) && s.order.length) {
       state.order = s.order.filter((k) => typeof k === "string");
       if (!state.order.includes("copyId")) {
         const i = state.order.indexOf("copy");
         if (i >= 0) state.order.splice(i + 1, 0, "copyId");
         else state.order.push("copyId");
+      }
+      const iDeal = state.order.indexOf("deal"), iPrice = state.order.indexOf("price");
+      if (iDeal >= 0 && iPrice >= 0 && iDeal > iPrice) {
+        state.order.splice(iDeal, 1);
+        state.order.splice(state.order.indexOf("price"), 0, "deal");
       }
     }
   } catch (e) {}
@@ -977,6 +1003,7 @@ hideCapitals.addEventListener("change", () => { persist(); state.page = 0; apply
 hideShips.addEventListener("change", () => { persist(); state.page = 0; applyView(); });
 hideAbyssals.addEventListener("change", () => { persist(); state.page = 0; applyView(); });
 hideWanted.addEventListener("change", () => { persist(); state.page = 0; applyView(); });
+hidePlayerStations.addEventListener("change", () => { persist(); state.page = 0; applyView(); });
 for (const id of ["fPriceMin", "fPriceMax", "fBuyoutMin", "fSearch"]) {
   $(id).addEventListener("input", () => { state.page = 0; applyView(); });
 }
