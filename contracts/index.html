@@ -269,7 +269,7 @@ td.date{white-space:nowrap}
       <label class="check" for="hideExpired">
         <input type="checkbox" id="hideExpired" checked> Hide expired
       </label>
-      <label class="check" for="hideCapitals" title="Hide contracts offering capital ships (titans, dreadnoughts, carriers, supercarriers, freighters, jump freighters, Rorquals)">
+      <label class="check" for="hideCapitals" title="Hide contracts offering capital ships (titans, dreadnoughts, carriers, force auxiliaries, supercarriers, freighters, jump freighters, Rorquals)">
         <input type="checkbox" id="hideCapitals"> Hide capitals
       </label>
       <label class="check" for="hideShips" title="Hide contracts offering any ship hull">
@@ -328,7 +328,7 @@ const TYPE_LABEL = {
   auction: "Auction"
 };
 const ALLOWED_TYPES = new Set(Object.keys(TYPE_LABEL));
-const CAPITAL_GROUPS = new Set([30, 485, 513, 547, 659, 883, 902]);
+const CAPITAL_GROUPS = new Set([30, 485, 513, 547, 659, 883, 902, 1538]);
 const SHIP_GROUPS = new Set([
   25, 26, 27, 28, 29, 30, 31, 237, 324, 358, 380, 381, 419, 420, 463, 485, 513,
   540, 541, 543, 547, 659, 830, 831, 832, 833, 834, 883, 893, 894, 898, 900, 902,
@@ -549,6 +549,7 @@ function columns() {
     { key: "volume", label: "Volume", num: true, get: (o) => o.volume, fmt: fmt0 },
     { key: "buyout", label: "Buyout", num: true, get: (o) => o.buyout, fmt: fmt2 },
     { key: "copy", label: "Items", nosort: true, get: () => "" },
+    { key: "copyId", label: "ID", nosort: true, get: () => "" },
     { key: "issuer", label: "Issuer", get: (o) => entityName(o.issuer_id) },
     { key: "corp", label: "Corporation", get: (o) => entityName(o.issuer_corporation_id) },
     { key: "location", label: "Location", get: (o) => entityName(o.start_location_id) },
@@ -768,8 +769,9 @@ function renderPage() {
           "</span>" + esc(o.title || "(no title)") + "</td>";
       } else if (c.key === "copy") {
         html += "<td><button type=\"button\" class=\"btn ghost copy-items\" data-id=\"" + o.contract_id +
-          "\" title=\"Copy item list\" aria-label=\"Copy item list for contract " + o.contract_id + "\">Copy items</button> " +
-          "<button type=\"button\" class=\"btn ghost copy-id\" data-id=\"" + o.contract_id +
+          "\" title=\"Copy item list\" aria-label=\"Copy item list for contract " + o.contract_id + "\">Copy items</button></td>";
+      } else if (c.key === "copyId") {
+        html += "<td><button type=\"button\" class=\"btn ghost copy-id\" data-id=\"" + o.contract_id +
           "\" title=\"Copy contract ID\" aria-label=\"Copy ID for contract " + o.contract_id + "\">Copy ID</button></td>";
       } else if (c.key === "type") {
         html += "<td><span class=\"badge " + esc(o.type) + "\">" + esc(TYPE_LABEL[o.type] || o.type) + "</span></td>";
@@ -873,7 +875,14 @@ function restore() {
     if (typeof s.hideExpired === "boolean") hideExpired.checked = s.hideExpired;
     if (typeof s.hideCapitals === "boolean") hideCapitals.checked = s.hideCapitals;
     if (typeof s.hideShips === "boolean") hideShips.checked = s.hideShips;
-    if (Array.isArray(s.order) && s.order.length) state.order = s.order.filter((k) => typeof k === "string");
+    if (Array.isArray(s.order) && s.order.length) {
+      state.order = s.order.filter((k) => typeof k === "string");
+      if (!state.order.includes("copyId")) {
+        const i = state.order.indexOf("copy");
+        if (i >= 0) state.order.splice(i + 1, 0, "copyId");
+        else state.order.push("copyId");
+      }
+    }
   } catch (e) {}
 }
 
