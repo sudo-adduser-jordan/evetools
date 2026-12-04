@@ -257,6 +257,14 @@ td.bp .icon{width:24px;height:24px;margin-right:8px}
       <div class="field"><label for="fIskMin">Min ISK/hr</label><input type="number" id="fIskMin" placeholder="min"></div>
       <div class="field"><label for="fMarginMin">Min margin %</label><input type="number" id="fMarginMin" placeholder="min"></div>
       <div class="field search"><label for="fSearch">Search product / blueprint</label><input type="text" id="fSearch" placeholder="e.g. Raven, Isotope, Armor…"></div>
+      <label class="check" for="fHideFaction" title="Faction Navy, pirate and CONCORD variants (meta group 4)"><input type="checkbox" id="fHideFaction"> Hide faction</label>
+      <label class="check" for="fHideT2" title="Tech II ships, modules and components"><input type="checkbox" id="fHideT2"> Hide T2</label>
+      <label class="check" for="fHideMeta" title="Meta 1–4 named modules"><input type="checkbox" id="fHideMeta"> Hide meta</label>
+      <label class="check" for="fHideCapital" title="Capital ships, capital modules and construction components"><input type="checkbox" id="fHideCapital"> Hide capital</label>
+      <label class="check" for="fHideDrugs" title="Combat boosters and cerebral accelerators"><input type="checkbox" id="fHideDrugs"> Hide drugs</label>
+      <label class="check" for="fHideRigs" title="Small, medium, large and capital rigs"><input type="checkbox" id="fHideRigs"> Hide rigs</label>
+      <label class="check" for="fHideShips" title="All ships by hull group"><input type="checkbox" id="fHideShips"> Hide ships</label>
+      <label class="check" for="fHideDefault" title="Default exclusion: missing/unpublished blueprints, meta variants, storyline, officer and deadspace drops, expired items, SOCT ships"><input type="checkbox" id="fHideDefault" checked> Hide default</label>
       <button type="button" class="btn ghost" id="clearFilters">Clear filters</button>
     </div>
   </section>
@@ -393,6 +401,14 @@ async function loadStatic() {
     bpId: Number(b.bp_id), productId: Number(b.product_id), productQty: Number(b.product_qty),
     time: Number(b.build_time),
     materials: b.material_ids.map((id, i) => [Number(id), Number(b.material_qtys[i])]),
+    isFaction: Boolean(b.is_faction),
+    isT2: Boolean(b.is_t2),
+    isMeta: Boolean(b.is_meta),
+    isCapital: Boolean(b.is_capital),
+    isDrug: Boolean(b.is_drug),
+    isRig: Boolean(b.is_rig),
+    isShip: Boolean(b.is_ship),
+    isUnpub: Boolean(b.is_unpub),
   }));
   staticCache = { builds, names: nameMap, prices };
   return staticCache;
@@ -454,7 +470,15 @@ async function reload() {
         buyVolume: pp.buyVolume,
         sellVolume: pp.sellVolume,
         buyMedian: pp.buyMedian,
-        sellMedian: pp.sellMedian
+        sellMedian: pp.sellMedian,
+        isFaction: b.isFaction,
+        isT2: b.isT2,
+        isMeta: b.isMeta,
+        isCapital: b.isCapital,
+        isDrug: b.isDrug,
+        isRig: b.isRig,
+        isShip: b.isShip,
+        isUnpub: b.isUnpub
       });
     }
     state.priceAt = p.at;
@@ -497,7 +521,15 @@ function readFilters() {
     profitMin: numVal("fProfitMin"),
     iskMin: numVal("fIskMin"),
     marginMin: numVal("fMarginMin"),
-    q: $("fSearch").value.trim().toLowerCase()
+    q: $("fSearch").value.trim().toLowerCase(),
+    hideFaction: $("fHideFaction").checked,
+    hideT2: $("fHideT2").checked,
+    hideMeta: $("fHideMeta").checked,
+    hideCapital: $("fHideCapital").checked,
+    hideDrugs: $("fHideDrugs").checked,
+    hideRigs: $("fHideRigs").checked,
+    hideShips: $("fHideShips").checked,
+    hideDefault: $("fHideDefault").checked
   };
 }
 
@@ -552,6 +584,14 @@ function applyView(extraStatus) {
   let rows = computeRows().filter(isLiquid);
   if (state.onlyProfitable) rows = rows.filter((o) => o.profit > 0);
   rows = rows.filter((o) => {
+    if (f.hideFaction && o.isFaction) return false;
+    if (f.hideT2 && o.isT2) return false;
+    if (f.hideMeta && o.isMeta) return false;
+    if (f.hideCapital && o.isCapital) return false;
+    if (f.hideDrugs && o.isDrug) return false;
+    if (f.hideRigs && o.isRig) return false;
+    if (f.hideShips && o.isShip) return false;
+    if (f.hideDefault && o.isUnpub) return false;
     if (f.profitMin != null && !(o.profit >= f.profitMin)) return false;
     if (f.iskMin != null && !(o.iskPerHour >= f.iskMin)) return false;
     if (f.marginMin != null && !(o.margin >= f.marginMin)) return false;
@@ -857,11 +897,16 @@ onlyProfit.addEventListener("change", () => {
   persist(); applyView();
 });
 $("reloadBtn").addEventListener("click", () => { reload(); });
+const HIDE_IDS = ["fHideFaction", "fHideT2", "fHideMeta", "fHideCapital", "fHideDrugs", "fHideRigs", "fHideShips", "fHideDefault"];
 for (const id of ["fProfitMin", "fIskMin", "fMarginMin", "fSearch"]) {
   $(id).addEventListener("input", () => { state.page = 0; applyView(); });
 }
+for (const id of HIDE_IDS) {
+  $(id).addEventListener("change", () => { state.page = 0; applyView(); });
+}
 $("clearFilters").addEventListener("click", () => {
   for (const id of ["fProfitMin", "fIskMin", "fMarginMin", "fSearch"]) $(id).value = "";
+  for (const id of HIDE_IDS) $(id).checked = id === "fHideDefault";
   state.page = 0; applyView();
 });
 $("prevPage").addEventListener("click", () => {
