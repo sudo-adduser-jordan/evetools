@@ -18,6 +18,7 @@ on:
           - names
           - industry
           - lp
+          - security
           - derived
         default: all
 
@@ -67,7 +68,7 @@ jobs:
             case "$DATASET" in
               all) task update ;;
               sde|market|contracts) task "$DATASET"; task derived ;;
-              prices|names|industry|lp|derived) task "$DATASET" ;;
+              prices|names|industry|lp|security|derived) task "$DATASET" ;;
             esac
           fi
           task manifest

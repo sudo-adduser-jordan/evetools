@@ -187,6 +187,7 @@ td.title.empty{color:var(--faint)}
 .badge.player-station{color:var(--amber);border-color:rgba(216,167,90,.35);background:rgba(216,167,90,.07);margin-right:6px}
 td.loc{white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis}
 td.region{white-space:nowrap}
+.secbadge{display:inline-block;min-width:34px;text-align:center;font-family:var(--mono);font-size:10.5px;font-weight:600;padding:1px 6px;margin-right:7px;border-radius:2px;border:1px solid;vertical-align:1px}
 td.loc .arrow{color:var(--faint);margin:0 5px}
 td.date{white-space:nowrap}
 .ratio{display:inline-block;text-align:center;white-space:nowrap;font-family:var(--mono);font-weight:600;padding:2px 8px;border-radius:2px;border:1px solid transparent}
@@ -447,6 +448,7 @@ const shipTypeIds = new Set();
 const blueprintTypeIds = new Set();
 const dealCache = new Map();
 const dynamicItemKeys = new Set();
+const secCache = new Map();
 
 const numFmt = new Intl.NumberFormat("en-US");
 const dealFmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
@@ -516,11 +518,12 @@ async function loadData() {
     ["contract_items.parquet", ["contract_id", "item_id", "type_id", "quantity", "is_included"]],
     ["types.parquet", ["_key", "groupID"]],
     ["contract_dynamic_items.parquet", ["contract_id", "item_id"]],
+    ["system_security.parquet", ["system_id", "sec", "region_id"]],
   ];
   let done = 0;
   progress(0, files.length, label);
   const step = (p) => p.then((value) => { progress(++done, files.length, label); return value; });
-  const [rows, names, prices, items, types, dynamicItems] = await Promise.all(
+  const [rows, names, prices, items, types, dynamicItems, systems] = await Promise.all(
     files.map(([path, columns]) => step(readParquet(DATA + path, columns)))
   );
   for (const d of dynamicItems) {
@@ -546,6 +549,7 @@ async function loadData() {
       is_abyssal: dynamicItemKeys.has(id + ":" + Number(it.item_id))
     });
   }
+  for (const s of systems) secCache.set(Number(s.system_id), { sec: Number(s.sec), region: Number(s.region_id) });
   const regions = new Set();
   for (const row of rows) {
     if (row.type !== CONTRACT_TYPE) continue;
@@ -633,6 +637,33 @@ function inspected(o) {
 function dealClass(v) {
   if (v == null || !isFinite(v)) return "bad";
   return v >= 50 ? "good" : (v >= 0 ? "ok" : "bad");
+}
+
+const SEC_COLORS = {
+  "1.0": "#2fefef", "0.9": "#48f0c0", "0.8": "#00ef47", "0.7": "#00f000",
+  "0.6": "#8fef2f", "0.5": "#e5e500", "0.4": "#d6a400", "0.3": "#f09e43",
+  "0.2": "#f04800", "0.1": "#d73000", "0.0": "#f00000"
+};
+const WH_COLOR = "#a78bfa", POCHVEN_COLOR = "#f06a8a";
+
+function secBadge(o) {
+  const s = secCache.get(Number(o.system_id));
+  if (!s || !isFinite(s.sec)) return "";
+  let text, color, title;
+  if (s.region >= 11000000 && s.region < 12000000) {
+    text = "WH"; color = WH_COLOR; title = "Wormhole space";
+  } else if (s.region === 10000070) {
+    text = "Poch"; color = POCHVEN_COLOR; title = "Pochven";
+  } else {
+    let r = Math.round(s.sec * 10) / 10;
+    if (Object.is(r, -0)) r = 0;
+    if (r > 1) r = 1;
+    text = r.toFixed(1);
+    color = r <= 0 ? SEC_COLORS["0.0"] : (SEC_COLORS[r.toFixed(1)] || SEC_COLORS["0.0"]);
+    title = "System security " + text;
+  }
+  return "<span class=\"secbadge\" title=\"" + esc(title) + "\" style=\"color:" + color +
+    ";border-color:" + color + "59;background:" + color + "14\">" + esc(text) + "</span>";
 }
 
 function columns() {
@@ -872,7 +903,7 @@ function renderPage() {
         html += "<td><button type=\"button\" class=\"btn ghost copy-id\" data-id=\"" + o.contract_id +
           "\" title=\"Copy contract ID\" aria-label=\"Copy ID for contract " + o.contract_id + "\">Copy ID</button></td>";
       } else if (c.key === "region") {
-        html += "<td class=\"region\">" + esc(v || "—") + "</td>";
+        html += "<td class=\"region\">" + secBadge(o) + esc(regionName(o.regionId)) + "</td>";
       } else if (c.key === "location") {
         const badge = isPlayerStation(o.start_location_id)
           ? "<span class=\"badge player-station\" title=\"Player-owned structure\">Player station</span>" : "";

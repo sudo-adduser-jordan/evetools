@@ -106,6 +106,13 @@
       "mtime": "2026-12-06T07:30:31Z"
     },
     {
+      "name": "system_security.parquet",
+      "group": "derived",
+      "rows": 8490,
+      "bytes": 86728,
+      "mtime": "2026-12-04T05:53:39Z"
+    },
+    {
       "name": "types.parquet",
       "group": "sde",
       "rows": 53959,

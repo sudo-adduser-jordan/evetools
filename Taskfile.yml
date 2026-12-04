@@ -183,6 +183,23 @@ tasks:
       - task: names
       - task: industry
       - task: lp
+      - task: security
+
+  security:
+    desc: Build a system id to security status lookup from the SDE
+    cmds:
+      - task: install
+      - |-
+        set -eu
+        cd '{{.ROOT_DIR}}'
+        mkdir -p '{{.CACHE_DIR}}/sde'
+        if [ ! -f '{{.CACHE_DIR}}/sde.zip' ]; then
+          curl -fsSL --retry 3 --max-time 600 -o '{{.CACHE_DIR}}/sde.zip' '{{.SDE_URL}}'
+        fi
+        unzip -o -q '{{.CACHE_DIR}}/sde.zip' mapSolarSystems.jsonl -d '{{.CACHE_DIR}}/sde'
+        printf '\033[1;34msecurity\033[0m %s\n' 'converting system security'
+        '{{.DUCKDB}}' -no-agent -c "COPY (SELECT _key AS system_id, securityStatus AS sec, regionID AS region_id FROM read_json_auto('{{.CACHE_DIR}}/sde/mapSolarSystems.jsonl', sample_size=-1)) TO '{{.DATA_DIR}}/system_security.parquet' (FORMAT PARQUET, COMPRESSION SNAPPY)"
+        printf '\033[1;32msecurity\033[0m %s\n' 'done'
 
   build:
     desc: Fetch and convert all datasets into Parquet
@@ -215,6 +232,7 @@ tasks:
           'contract_dynamic_items_dogma_attributes.parquet': 'contracts',
           'contract_dynamic_items_dogma_effects.parquet': 'contracts',
           'names.parquet': 'derived',
+          'system_security.parquet': 'derived',
           'industry_builds.parquet': 'derived',
           'lp_offers.parquet': 'derived',
           'lp_stores.parquet': 'derived',
