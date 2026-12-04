@@ -6,12 +6,12 @@
     <meta name="robots" content="index,follow" />
     <meta
       name="description"
-      content="EVE Online tools: an LP store calculator with live Jita pricing, a PI factory planner, Janice item appraisal, the Market, Industry profitability rankings, a public contract browser, zTripwire wormhole mapping, Marketmailer arbitrage alerts, and COSMOS mission trackers for all eight empire and pirate lines."
+      content="EVE Online tools: a Loyalty Points calculator with live Jita pricing, a PI factory planner, Janice item appraisal, the Market, Industry profitability rankings, a public contract browser, zTripwire wormhole mapping, Marketmailer arbitrage alerts, and COSMOS mission trackers for all eight empire and pirate lines."
     />
     <meta property="og:title" content="EVE Tools" />
     <meta
       property="og:description"
-      content="LP store calculator with live Jita pricing, PI factory planner, Janice item appraisal, the Market, Industry rankings, a public contract browser, zTripwire wormhole mapping, Marketmailer, and COSMOS trackers."
+      content="Loyalty Points calculator with live Jita pricing, PI factory planner, Janice item appraisal, the Market, Industry rankings, a public contract browser, zTripwire wormhole mapping, Marketmailer, and COSMOS trackers."
     />
     <meta property="og:type" content="website" />
     <title>eve tools</title>
@@ -165,12 +165,12 @@
       .gate-lp, .gate-janice, .gate-market, .gate-industry, .gate-reactions, .gate-pi, .gate-contracts, .gate-gatecamp, .gate-tripwire { grid-column: 2; }
       .gate-lp { grid-row: 1; }
       .gate-janice { grid-row: 2; }
-      .gate-pi { grid-row: 3; }
-      .gate-market { grid-row: 4; }
-      .gate-contracts { grid-row: 5; }
-      .gate-gatecamp { grid-row: 6; }
-      .gate-industry { grid-row: 7; }
-      .gate-reactions { grid-row: 8; }
+      .gate-market { grid-row: 3; }
+      .gate-contracts { grid-row: 4; }
+      .gate-gatecamp { grid-row: 5; }
+      .gate-industry { grid-row: 6; }
+      .gate-reactions { grid-row: 7; }
+      .gate-pi { grid-row: 8; }
       .gate-tripwire { grid-row: 9; }
       .gate-panel {
         --accent: var(--cyan);
@@ -374,15 +374,15 @@
       </article>
 
       <article class="gate-panel list-item gate-lp">
-        <a rel="noopener noreferrer" target="_blank" class="panel-icon" href="lp/index.html" aria-label="Open LP Store">
+        <a rel="noopener noreferrer" target="_blank" class="panel-icon" href="lp/index.html" aria-label="Open Loyalty Points">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 16V9m4 7V5m4 11v-6m4 6V8" /></svg>
         </a>
         <div class="list-body">
           <div class="list-copy">
-            <h2>LP Store <span class="beta-tag">New</span></h2>
+            <h2>Loyalty Points <span class="beta-tag">New</span></h2>
             <p class="lead">Every LP offer ranked by ISK per LP, priced live in Jita.</p>
           </div>
-          <a rel="noopener noreferrer" target="_blank" class="panel-cta" href="lp/index.html" aria-label="Open LP Store">Open <span class="arrow">&#8594;</span></a>
+          <a rel="noopener noreferrer" target="_blank" class="panel-cta" href="lp/index.html" aria-label="Open Loyalty Points">Open <span class="arrow">&#8594;</span></a>
         </div>
       </article>
 
@@ -399,22 +399,6 @@
             <p class="lead">Appraise loot, hangars, and contracts against live prices.</p>
           </div>
           <a rel="noopener noreferrer" target="_blank" class="panel-cta" href="https://janice.e-351.com/" aria-label="Open Janice">Open <span class="arrow">&#8594;</span></a>
-        </div>
-      </article>
-
-      <article class="gate-panel list-item gate-pi">
-        <a rel="noopener noreferrer" target="_blank" class="panel-icon" href="pi/index.html" aria-label="Open Planetary Industry">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
-          </svg>
-        </a>
-        <div class="list-body">
-          <div class="list-copy">
-            <h2>Planetary Industry <span class="beta-tag">New</span></h2>
-            <p class="lead">The most profitable factory planet, priced in Jita.</p>
-          </div>
-          <a rel="noopener noreferrer" target="_blank" class="panel-cta" href="pi/index.html" aria-label="Open Planetary Industry">Open <span class="arrow">&#8594;</span></a>
         </div>
       </article>
 
@@ -503,6 +487,22 @@
         </div>
       </article>
 
+      <article class="gate-panel list-item gate-pi">
+        <a rel="noopener noreferrer" target="_blank" class="panel-icon" href="pi/index.html" aria-label="Open Planetary Industry">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+          </svg>
+        </a>
+        <div class="list-body">
+          <div class="list-copy">
+            <h2>Planetary Industry <span class="beta-tag">New</span></h2>
+            <p class="lead">The most profitable factory planet, priced in Jita.</p>
+          </div>
+          <a rel="noopener noreferrer" target="_blank" class="panel-cta" href="pi/index.html" aria-label="Open Planetary Industry">Open <span class="arrow">&#8594;</span></a>
+        </div>
+      </article>
+
       <article class="gate-panel list-item gate-tripwire">
         <a rel="noopener noreferrer" target="_blank" class="panel-icon" href="https://ztripwire.gigalixirapp.com/" aria-label="Open zTripwire">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -530,7 +530,7 @@
       <a rel="noopener noreferrer" target="_blank" href="contracts/index.html">Contracts</a>
       <a rel="noopener noreferrer" target="_blank" href="industry/index.html">Industry</a>
       <a rel="noopener noreferrer" target="_blank" href="https://eve-gatecheck.space/eve/">Gatecamp Check</a>
-      <a rel="noopener noreferrer" target="_blank" href="lp/index.html">LP Store</a>
+      <a rel="noopener noreferrer" target="_blank" href="lp/index.html">Loyalty Points</a>
       <a rel="noopener noreferrer" target="_blank" href="pi/index.html">Planetary Industry</a>
       <a rel="noopener noreferrer" target="_blank" href="reactions/index.html">Reactions</a>
       <a rel="noopener noreferrer" target="_blank" href="cosmos/index.html">COSMOS tracker</a>
