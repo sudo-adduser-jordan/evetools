@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Eve PI Browser</title>
+<title>Planetary Industry</title>
 <meta name="description" content="Find the most profitable EVE Online factory planet. Buy P0/P1/P2/P3 materials and produce higher-tier planetary interaction goods, priced from the local market snapshot.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%2305090e'/%3E%3Ccircle cx='12' cy='12' r='3' fill='none' stroke='%237fd4ef' stroke-width='2'/%3E%3Cpath d='M12 2v4M12 18v4M2 12h4M18 12h4' stroke='%237fd4ef' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
@@ -196,11 +196,6 @@ td .icon{width:32px;height:32px;border-radius:2px;background:#04070c;border:1px 
 .text-tax{color:var(--gold)}
 .approx{color:var(--faint);text-decoration:none;margin-right:2px}
 .margin{display:flex;align-items:center;gap:7px}
-.margin .bar{width:64px;height:8px;background:#101922;border-radius:2px;overflow:hidden;flex:0 0 auto}
-.margin .bar span{display:block;height:100%}
-.margin .bar.pi-low span{background:var(--green)}
-.margin .bar.pi-mid span{background:var(--amber)}
-.margin .bar.pi-high span{background:var(--red)}
 .margin .num{font-family:var(--mono)}
 .detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:8px 2px}
 @media (max-width:900px){.detail-grid{grid-template-columns:minmax(0,1fr)}}
@@ -234,7 +229,7 @@ tr.line-strong td{font-weight:600;color:var(--text)}
 <div class="wrap">
   <div class="topbar">
     <a class="back" href="../index.html">&#8592; EVE Tools</a>
-    <h1>Eve PI Browser
+    <h1>Planetary Industry
       <span class="sub">The most profitable factory planet: buy PI materials and produce higher-tier goods. Prices from the local EVE data snapshot.</span>
     </h1>
   </div>
@@ -429,10 +424,6 @@ function approx(source) {
 function tone(v) {
   if (v == null || !isFinite(v) || v === 0) return "";
   return v > 0 ? "text-profit" : "text-loss";
-}
-function marginLevel(pct) {
-  if (pct == null || !isFinite(pct)) return "";
-  return pct >= 20 ? "pi-low" : pct >= 0 ? "pi-mid" : "pi-high";
 }
 function isk(v) {
   return v == null || !isFinite(v) ? "—" : esc(formatIsk(v));
@@ -732,10 +723,7 @@ function icon(typeId, size) {
     encodeURIComponent(typeId) + '/icon?size=' + s + '">';
 }
 function marginCell(pct) {
-  const w = pct == null || !isFinite(pct) ? 0 : Math.min(100, Math.max(0, pct));
-  return '<span class="margin"><span class="bar ' + marginLevel(pct) + '" role="img" aria-label="' +
-    (pct == null ? "No margin" : "Margin " + pct.toFixed(1) + "%") + '"><span style="width:' + w + '%"></span></span>' +
-    '<span class="num small">' + (pct == null || !isFinite(pct) ? "—" : pct.toFixed(1) + "%") + "</span></span>";
+  return '<span class="margin"><span class="num">' + (pct == null || !isFinite(pct) ? "—" : pct.toFixed(1) + "%") + "</span></span>";
 }
 function warnCell(r) {
   return r.pricesAvailable ? "" : '<div class="small warn">⚠ Missing price data</div>';
