@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EVE Data — Status, SDE, Market, Contracts</title>
+<meta name="description" content="Status of the local EVE data snapshot: SDE, market orders, and public contracts freshness, row counts, and file sizes.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305090e'/%3E%3Cpath d='M7 9h18v14H7zM7 14h18M12 9v14' fill='none' stroke='%237fd4ef' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:"Shentox";font-display:swap;font-weight:600;font-style:normal;
+  src:url("https://web.ccpgamescdn.com/aws/webfonts/shentox/webfonts-2.0/Shentox-SemiBold.woff2") format("woff2")}
+@font-face{font-family:"Shentox";font-display:swap;font-weight:500;font-style:normal;
+  src:url("https://web.ccpgamescdn.com/aws/webfonts/shentox/webfonts-2.0/Shentox-Medium.woff2") format("woff2")}
+@font-face{font-family:"Shentox";font-display:swap;font-weight:400;font-style:normal;
+  src:url("https://web.ccpgamescdn.com/aws/webfonts/shentox/webfonts-2.0/Shentox-Regular.woff2") format("woff2")}
+@font-face{font-family:"Rogan";font-display:swap;font-weight:500;font-style:normal;
+  src:url("https://web.ccpgamescdn.com/aws/webfonts/shentox/webfonts-2.0/Rogan-Medium.woff2") format("woff2")}
+@font-face{font-family:"Rogan";font-display:swap;font-weight:400;font-style:normal;
+  src:url("https://web.ccpgamescdn.com/aws/webfonts/shentox/webfonts-2.0/Rogan-Regular.woff2") format("woff2")}
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --void:#010204;
+  --glass:rgba(9,15,22,.88);
+  --glass-deep:rgba(5,9,14,.92);
+  --glass-raise:rgba(17,26,37,.92);
+  --line:#1c2a38;
+  --line-hi:#33566b;
+  --text:#ccd9e4;
+  --dim:#71879a;
+  --faint:#46586a;
+  --cyan:#7fd4ef;
+  --cyan-dim:rgba(127,212,239,.13);
+  --green:#8fd6a8;--amber:#d8a75a;--red:#e06a6a;
+  --sans:"Rogan","Shentai","EVE Sans","Segoe UI",Verdana,"Helvetica Neue",Arial,sans-serif;
+  --head:"Shentox","Rogan","Segoe UI",Verdana,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+}
+*{scrollbar-width:thin;scrollbar-color:#22384c #04070b}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#04070b}
+::-webkit-scrollbar-thumb{background:#22384b;border:2px solid #04070b;border-radius:5px}
+::-webkit-scrollbar-thumb:hover{background:#33566b}
+html{scroll-padding-top:16px}
+body{
+  margin:0;font-family:var(--sans);
+  color:var(--text);font-size:13px;line-height:1.5;
+  background:var(--void);
+  -webkit-font-smoothing:antialiased;
+}
+.eve-bg{
+  position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#010204;
+}
+.eve-bg img{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;
+}
+.eve-bg video{
+  position:absolute;top:0;right:0;bottom:0;
+  width:min(58vw,1100px);height:100%;
+  object-fit:cover;object-position:center top;
+  pointer-events:none;
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 22%);
+  mask-image:linear-gradient(to right,transparent 0,#000 22%);
+}
+@media (max-width:900px){
+  .eve-bg video{
+    top:0;right:0;bottom:auto;transform:none;width:100%;height:auto;max-height:62vh;
+    object-fit:contain;
+    -webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);
+    mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);
+  }
+}
+.eve-bg::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(to right,rgba(1,2,4,.82) 0,rgba(1,2,4,.62) 45%,rgba(1,2,4,.34) 100%);
+}
+@media (prefers-reduced-motion:reduce){.eve-bg video{display:none}}
+h1,.topbar .back,.btn,thead th,.stat-label,.badge,.kv dt{
+  font-family:var(--head);
+}
+::selection{background:rgba(127,212,239,.28);color:#fff}
+a{color:var(--cyan)}
+.wrap{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:20px 20px 60px}
+.topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.topbar .back{
+  display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--dim);
+  border:1px solid #33475a;border-radius:2px;padding:7px 12px;font-size:11px;
+  letter-spacing:.1em;text-transform:uppercase;background:linear-gradient(#182430,#0e151d);
+}
+.topbar .back:hover{color:var(--cyan);border-color:var(--cyan)}
+h1{font-size:16px;margin:0;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+h1::before{content:"";display:inline-block;width:8px;height:8px;background:var(--cyan);margin-right:10px;vertical-align:1px}
+h1 .sub{display:block;font-size:12px;color:var(--dim);font-weight:400;margin-top:4px;letter-spacing:0;text-transform:none}
+h2{font-family:var(--head);font-size:13px;letter-spacing:.14em;text-transform:uppercase;margin:0 0 10px}
+h2::before{content:"";display:inline-block;width:7px;height:7px;background:var(--cyan);margin-right:9px;vertical-align:1px}
+.stats{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:10px;
+}
+.stat{
+  background:var(--glass);border:1px solid var(--line);border-radius:2px;
+  padding:10px 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+  display:flex;flex-direction:column;gap:3px;min-width:0;
+}
+.stat-label{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--dim)}
+.stat-value{font-size:15px;font-weight:600;color:var(--text);line-height:1.4}
+.stat-value .num{font-family:var(--mono);color:var(--cyan)}
+.stat-sub{font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.stats{grid-template-columns:minmax(0,1fr)}}
+.panel{
+  background:var(--glass);border:1px solid var(--line);border-radius:2px;
+  padding:12px 14px;margin-bottom:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+}
+.panel p{margin:0 0 10px;color:var(--dim)}
+.panel p:last-child{margin-bottom:0}
+.panel code{font-family:var(--mono);font-size:12px;color:var(--text);background:rgba(4,8,12,.9);border:1px solid var(--line);border-radius:2px;padding:1px 6px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 18px;margin:0 0 4px}
+.kv div{min-width:0}
+.kv dt{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--dim);margin-bottom:2px}
+.kv dd{margin:0;font-size:12.5px;color:var(--text);word-break:break-word}
+.kv dd.mono{font-family:var(--mono)}
+#status{font-size:12px;color:var(--dim);margin:10px 0;min-height:20px;letter-spacing:.02em}
+#status.error{color:var(--red)}
+#status b{color:var(--text)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);background:var(--glass-deep);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+table{border-collapse:collapse;width:100%;font-size:12.5px;min-width:880px}
+thead th{
+  position:sticky;top:0;z-index:2;background:var(--glass-raise);color:var(--dim);
+  font-size:10px;text-transform:uppercase;letter-spacing:.14em;text-align:left;font-weight:600;
+  padding:9px 10px;border-bottom:1px solid var(--line-hi);white-space:nowrap;
+}
+thead th.num,tbody td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+tbody td{padding:6px 10px;border-bottom:1px solid #141e29;vertical-align:middle}
+tbody tr:nth-child(even){background:rgba(255,255,255,.012)}
+tbody tr:hover{background:var(--cyan-dim)}
+td.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.badge{display:inline-block;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;padding:2px 7px;border-radius:2px;border:1px solid var(--line-hi);color:var(--dim);white-space:nowrap}
+.badge.fresh{color:var(--green);border-color:rgba(143,214,168,.35);background:rgba(143,214,168,.07)}
+.badge.ok{color:var(--amber);border-color:rgba(216,167,90,.35);background:rgba(216,167,90,.07)}
+.badge.stale{color:var(--red);border-color:rgba(224,106,106,.30);background:rgba(224,106,106,.06)}
+.badge.missing{color:var(--red);border-color:rgba(224,106,106,.5);background:rgba(224,106,106,.10)}
+.btn{
+  background:linear-gradient(#1b2836,#101820);border:1px solid #33475a;color:var(--text);
+  border-radius:2px;padding:8px 16px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+  cursor:pointer;font-weight:600;font-family:var(--sans);
+}
+.btn:hover{color:var(--cyan);border-color:var(--cyan);box-shadow:0 0 8px rgba(127,212,239,.20)}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--dim);font-weight:400}
+.btn.ghost:hover{color:var(--text);border-color:var(--dim);box-shadow:none}
+.toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.toolbar .spacer{flex:1}
+.legal{
+  margin-top:14px;padding-top:14px;border-top:1px solid var(--line);
+  font-size:10.5px;line-height:1.6;color:var(--faint);
+}
+</style>
+</head>
+<body>
+<div class="eve-bg" aria-hidden="true">
+  <img src="https://web.ccpgamescdn.com/aws/eveonline/images/FracturedSkies-bg.jpg?w=1920&q=75" alt="">
+  <video autoplay muted playsinline disablepictureinpicture disableremoteplayback preload="auto"
+    poster="https://web.ccpgamescdn.com/aws/eveonline/images/FracturedSkies-bg.jpg?w=1920&q=75">
+    <source src="https://web.ccpgamescdn.com/aws/eveonline/videos/FracturedSkies-WH.webm" type="video/webm">
+  </video>
+</div>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="../index.html">&#8592; EVE Tools</a>
+    <h1>Data — Status
+      <span class="sub">Local Parquet snapshot: SDE, market orders, and public contracts freshness. Rebuilt with <code>task update</code>.</span>
+    </h1>
+  </div>
+
+  <section class="stats" aria-label="Data highlights">
+    <div class="stat"><span class="stat-label">Files</span><span class="stat-value" id="statFiles">—</span><span class="stat-sub" id="statFilesSub"></span></div>
+    <div class="stat"><span class="stat-label">Total rows</span><span class="stat-value" id="statRows">—</span><span class="stat-sub" id="statRowsSub"></span></div>
+    <div class="stat"><span class="stat-label">Total size</span><span class="stat-value" id="statBytes">—</span><span class="stat-sub" id="statBytesSub"></span></div>
+    <div class="stat"><span class="stat-label">Manifest generated</span><span class="stat-value" id="statGen">—</span><span class="stat-sub" id="statGenSub"></span></div>
+  </section>
+
+  <div class="toolbar">
+    <div id="status" role="status" aria-live="polite" style="margin:0">Loading manifest…</div>
+    <div class="spacer"></div>
+    <button type="button" class="btn ghost" id="reloadBtn">Refresh</button>
+  </div>
+
+  <section class="panel" aria-label="Data status">
+    <h2>Status</h2>
+    <p>Every <code>data/*.parquet</code> file from the manifest. Freshness compares each file's mtime against its dataset schedule.</p>
+    <div class="tablewrap">
+      <table aria-label="Dataset files">
+        <thead><tr>
+          <th>File</th><th>Group</th><th class="num">Rows</th><th class="num">Size</th><th>Updated</th><th>Freshness</th>
+        </tr></thead>
+        <tbody id="statusRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="SDE">
+    <h2>SDE</h2>
+    <div class="kv" id="sdeKv"></div>
+    <p id="sdeNote"></p>
+  </section>
+
+  <section class="panel" aria-label="Market">
+    <h2>Market</h2>
+    <div class="kv" id="marketKv"></div>
+    <p id="marketNote"></p>
+  </section>
+
+  <section class="panel" aria-label="Contracts">
+    <h2>Contracts</h2>
+    <div class="kv" id="contractsKv"></div>
+    <p id="contractsNote"></p>
+  </section>
+
+  <footer class="legal">
+    EVE Online and the EVE logo are the registered trademarks of CCP hf. All rights are reserved worldwide.
+    All other trademarks are the property of their respective owners. EVE Online, the EVE logo, EVE and all
+    associated logos and designs are the intellectual property of CCP hf. All artwork, screenshots, characters,
+    vehicles, storylines, world facts or other recognizable features of the intellectual property relating to
+    these trademarks are likewise the intellectual property of CCP hf. CCP hf. has granted permission to
+    fuzzwork.co.uk to use EVE Online and all associated logos and designs for promotional and information purposes
+    on its website but does not endorse, and is not in any way affiliated with, fuzzwork.co.uk. CCP is in no way
+    responsible for the content on or functioning of this website, nor can it be liable for any damage arising from
+    the use of this website.
+  </footer>
+</div>
+
+<script type="module">
+"use strict";
+const MANIFEST_URL = "./manifest.json";
+const $ = (id) => document.getElementById(id);
+const statusEl = $("status"), statusRows = $("statusRows");
+const numFmt = new Intl.NumberFormat("en-US");
+
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+}[c]));
+
+function fmtBytes(n) {
+  if (n == null || !isFinite(n)) return "—";
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + " GB";
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + " MB";
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + " kB";
+  return n + " B";
+}
+
+function fmtTime(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (isNaN(d)) return esc(iso);
+  return d.toISOString().replace("T", " ").replace("Z", " UTC");
+}
+
+function ageHours(iso, now) {
+  const d = new Date(iso);
+  if (!iso || isNaN(d)) return null;
+  return (now - d.getTime()) / 3600000;
+}
+
+/* Market + contracts refresh every 30 min; SDE + derived every 6 h. */
+function freshness(group, mtime, now) {
+  if (!mtime) return { label: "Missing", cls: "missing" };
+  const age = ageHours(mtime, now);
+  if (age == null) return { label: "Unknown", cls: "ok" };
+  const hot = (group === "market" || group === "contracts");
+  const freshH = hot ? 3 : 12;
+  const okH = hot ? 24 : 72;
+  if (age <= freshH) return { label: "Fresh", cls: "fresh" };
+  if (age <= okH) return { label: "Ok", cls: "ok" };
+  return { label: "Stale", cls: "stale" };
+}
+
+function kv(el, entries) {
+  el.innerHTML = entries.map(([k, v]) =>
+    "<div><dt>" + esc(k) + "</dt><dd" + (/^[0-9,.\s]+(rows|MB|GB|kB|B)?$/.test(v) ? ' class="mono"' : "") +
+    ">" + v + "</dd></div>").join("");
+}
+
+function setStatus(html, isError) {
+  statusEl.classList.toggle("error", Boolean(isError));
+  statusEl.innerHTML = html;
+}
+
+async function load() {
+  setStatus("Loading manifest…");
+  statusRows.innerHTML = "";
+  try {
+    const res = await fetch(MANIFEST_URL, { headers: { Accept: "application/json" } });
+    if (!res.ok) throw new Error("manifest " + res.status);
+    const m = await res.json();
+    const now = Date.now();
+    const files = Array.isArray(m.files) ? m.files : [];
+    const fresh = m.freshness || {};
+    const sources = m.sources || {};
+
+    let totalRows = 0, totalBytes = 0, okCount = 0;
+    for (const f of files) {
+      if (Number.isFinite(f.rows)) totalRows += f.rows;
+      if (Number.isFinite(f.bytes)) totalBytes += f.bytes;
+      if (f.rows != null) okCount++;
+    }
+    $("statFiles").innerHTML = '<span class="num">' + numFmt.format(files.length) + "</span>";
+    $("statFilesSub").textContent = okCount + " with row counts";
+    $("statRows").innerHTML = '<span class="num">' + numFmt.format(totalRows) + "</span>";
+    $("statRowsSub").textContent = files.length ? "across all parquet files" : "";
+    $("statBytes").innerHTML = '<span class="num">' + esc(fmtBytes(totalBytes)) + "</span>";
+    $("statBytesSub").textContent = files.length ? "on disk" : "";
+    $("statGen").innerHTML = '<span class="num">' + esc(fmtTime(m.generated_at).replace(" UTC", "")) + "</span>";
+    $("statGenSub").textContent = m.generated_at ? "UTC" : "";
+
+    statusRows.innerHTML = files.map((f) => {
+      const fr = freshness(f.group, f.mtime, now);
+      return "<tr><td class=\"mono\">" + esc(f.name) + "</td><td>" + esc(f.group) + "</td>" +
+        "<td class=\"num\">" + (f.rows == null ? "—" : numFmt.format(f.rows)) + "</td>" +
+        "<td class=\"num\">" + (f.bytes == null ? "—" : esc(fmtBytes(f.bytes))) + "</td>" +
+        "<td>" + esc(fmtTime(f.mtime)) + "</td>" +
+        "<td><span class=\"badge " + fr.cls + "\">" + esc(fr.label) + "</span></td></tr>";
+    }).join("") || "<tr><td colspan=\"6\" style=\"text-align:center;color:var(--dim);padding:24px\">No files in manifest.</td></tr>";
+
+    const byName = new Map(files.map((f) => [f.name, f]));
+    const row = (n) => {
+      const f = byName.get(n);
+      if (!f) return "—";
+      return (f.rows == null ? "—" : numFmt.format(f.rows)) + " rows · " +
+        (f.bytes == null ? "—" : fmtBytes(f.bytes));
+    };
+
+    const sde = sources.sde || {};
+    kv($("sdeKv"), [
+      ["Source", sde.url ? '<a href="' + esc(sde.url) + '" target="_blank" rel="noopener">' + esc(sde.label || "EVE SDE") + "</a>" : "—"],
+      ["Refresh", (sde.task ? "<code>" + esc(sde.task) + "</code>" : "—") + (sde.schedule ? ' · <code>' + esc(sde.schedule) + "</code>" : "")],
+      ["types.parquet", esc(row("types.parquet"))],
+      ["Updated", esc(fmtTime(byName.get("types.parquet")?.mtime))],
+    ]);
+    $("sdeNote").textContent = "Static data for items, regions, systems, and corporations. Pages join names and blueprints against this snapshot.";
+
+    const market = sources.market || {};
+    kv($("marketKv"), [
+      ["Source", market.url ? '<a href="' + esc(market.url) + '" target="_blank" rel="noopener">' + esc(market.label || "Market orders") + "</a>" : "—"],
+      ["Refresh", (market.task ? "<code>" + esc(market.task) + "</code>" : "—") + (market.schedule ? ' · <code>' + esc(market.schedule) + "</code>" : "")],
+      ["market.parquet", esc(row("market.parquet"))],
+      ["prices.parquet", esc(row("prices.parquet"))],
+      ["Orders as of", esc(fmtTime(fresh.market_max_modified))],
+      ["Prices as of", esc(fmtTime(fresh.prices_as_of))],
+    ]);
+    $("marketNote").textContent = "Raw EVE Ref orders aggregated per region/type into prices.parquet for the market, industry, contract, and LP pages.";
+
+    const contracts = sources.contracts || {};
+    kv($("contractsKv"), [
+      ["Source", contracts.url ? '<a href="' + esc(contracts.url) + '" target="_blank" rel="noopener">' + esc(contracts.label || "Public contracts") + "</a>" : "—"],
+      ["Refresh", (contracts.task ? "<code>" + esc(contracts.task) + "</code>" : "—") + (contracts.schedule ? ' · <code>' + esc(contracts.schedule) + "</code>" : "")],
+      ["contracts.parquet", esc(row("contracts.parquet"))],
+      ["contract_items.parquet", esc(row("contract_items.parquet"))],
+      ["Issued range", esc(fmtTime(fresh.contracts_min_issued)) + " → " + esc(fmtTime(fresh.contracts_max_issued))],
+      ["Snapshot as of", esc(fmtTime(fresh.contracts_max_modified))],
+    ]);
+    $("contractsNote").textContent = "Item exchange and auction contracts with items, bids, and abyssal/dynamic details. Missing-table badges above mean that snapshot has not been fetched yet.";
+
+    setStatus("Manifest <b>" + esc(fmtTime(m.generated_at)) + "</b> · <b>" +
+      numFmt.format(files.length) + "</b> files · <b>" + esc(fmtBytes(totalBytes)) + "</b>");
+  } catch (err) {
+    setStatus("Could not load data status: " + esc(err.message || err) +
+      ' — run <b>task manifest</b> to generate <b>data/manifest.json</b>.', true);
+  }
+}
+
+$("reloadBtn").addEventListener("click", load);
+load();
+</script>
+</body>
+</html>

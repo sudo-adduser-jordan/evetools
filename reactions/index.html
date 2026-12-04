@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reactions — Most Profitable Refinery Reactions</title>
+<meta name="description" content="Find the most profitable EVE Online refinery reactions. Buy inputs and react composite, biochemical and hybrid materials, priced from the local market snapshot.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%2305090e'/%3E%3Ccircle cx='12' cy='12' r='3' fill='none' stroke='%237fd4ef' stroke-width='2'/%3E%3Cpath d='M12 2v4M12 18v4M2 12h4M18 12h4' stroke='%237fd4ef' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:"Shentox";font-display:swap;font-weight:600;font-style:normal;
+  src:url("https://web.ccpgamescdn.com/aws/webfonts/shentox/webfonts-2.0/Shentox-SemiBold.woff2") format("woff2")}
+@font-face{font-family:"Shentox";font-display:swap;font-weight:500;font-style:normal;
+  src:url("https://web.ccpgamescdn.com/aws/webfonts/shentox/webfonts-2.0/Shentox-Medium.woff2") format("woff2")}
+@font-face{font-family:"Shentox";font-display:swap;font-weight:400;font-style:normal;
+  src:url("https://web.ccpgamescdn.com/aws/webfonts/shentox/webfonts-2.0/Shentox-Regular.woff2") format("woff2")}
+@font-face{font-family:"Rogan";font-display:swap;font-weight:500;font-style:normal;
+  src:url("https://web.ccpgamescdn.com/aws/webfonts/shentox/webfonts-2.0/Rogan-Medium.woff2") format("woff2")}
+@font-face{font-family:"Rogan";font-display:swap;font-weight:400;font-style:normal;
+  src:url("https://web.ccpgamescdn.com/aws/webfonts/shentox/webfonts-2.0/Rogan-Regular.woff2") format("woff2")}
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --void:#010204;
+  --glass:rgba(9,15,22,.88);
+  --glass-deep:rgba(5,9,14,.92);
+  --glass-raise:rgba(17,26,37,.92);
+  --line:#1c2a38;
+  --line-hi:#33566b;
+  --text:#ccd9e4;
+  --dim:#71879a;
+  --faint:#46586a;
+  --cyan:#7fd4ef;
+  --cyan-dim:rgba(127,212,239,.13);
+  --gold:#c8a75a;
+  --green:#8fd6a8;--amber:#d8a75a;--red:#e06a6a;
+  --sans:"Rogan","Shentai","EVE Sans","Segoe UI",Verdana,"Helvetica Neue",Arial,sans-serif;
+  --head:"Shentox","Rogan","Segoe UI",Verdana,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+}
+*{scrollbar-width:thin;scrollbar-color:#22384c #04070b}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#04070b}
+::-webkit-scrollbar-thumb{background:#22384c;border:2px solid #04070b;border-radius:5px}
+::-webkit-scrollbar-thumb:hover{background:#33566b}
+html{scroll-padding-top:16px}
+body{
+  margin:0;font-family:var(--sans);
+  color:var(--text);font-size:13px;line-height:1.5;
+  background:var(--void);
+  -webkit-font-smoothing:antialiased;
+}
+.eve-bg{
+  position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#010204;
+}
+.eve-bg img{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;
+}
+.eve-bg video{
+  position:absolute;top:0;right:0;bottom:0;
+  width:min(58vw,1100px);height:100%;
+  object-fit:cover;object-position:center top;
+  pointer-events:none;
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 22%);
+  mask-image:linear-gradient(to right,transparent 0,#000 22%);
+}
+.eve-bg video::-webkit-media-controls,
+.eve-bg video::-webkit-media-controls-enclosure,
+.eve-bg video::-webkit-media-controls-panel,
+.eve-bg video::-webkit-media-controls-play-button,
+.eve-bg video::-webkit-media-controls-start-playback-button,
+.eve-bg video::-webkit-media-controls-overlay-play-button{
+  display:none !important;-webkit-appearance:none;
+}
+@media (max-width:900px){
+  .eve-bg video{
+    top:0;right:0;bottom:auto;transform:none;width:100%;height:auto;max-height:62vh;
+    object-fit:contain;
+    -webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);
+    mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);
+  }
+}
+.eve-bg::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(to right,rgba(1,2,4,.82) 0,rgba(1,2,4,.62) 45%,rgba(1,2,4,.34) 100%);
+}
+@media (prefers-reduced-motion:reduce){.eve-bg video{display:none}}
+h1,.topbar .back,.field label,.seg button,.btn,thead th,.stat-label{
+  font-family:var(--head);
+}
+::selection{background:rgba(127,212,239,.28);color:#fff}
+a{color:var(--cyan)}
+.wrap{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:20px 20px 60px}
+.topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.topbar .back{
+  display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--dim);
+  border:1px solid #33475a;border-radius:2px;padding:7px 12px;font-size:11px;
+  letter-spacing:.1em;text-transform:uppercase;background:linear-gradient(#182430,#0e151d);
+}
+.topbar .back:hover{color:var(--cyan);border-color:var(--cyan)}
+h1{font-size:16px;margin:0;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+h1::before{content:"";display:inline-block;width:8px;height:8px;background:var(--cyan);margin-right:10px;vertical-align:1px}
+h1 .sub{display:block;font-size:12px;color:var(--dim);font-weight:400;margin-top:4px;letter-spacing:0;text-transform:none}
+.stats{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:10px;
+}
+.stat{
+  background:var(--glass);border:1px solid var(--line);border-radius:2px;
+  padding:10px 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+  display:flex;flex-direction:column;gap:3px;min-width:0;
+}
+.stat-label{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--dim)}
+.stat-value{font-size:15px;font-weight:600;color:var(--text);line-height:1.4}
+.stat-value .num{font-family:var(--mono);color:var(--cyan)}
+.stat-value.tone-good .num{color:var(--green)}
+.stat-value.tone-bad .num{color:var(--red)}
+.stat-sub{font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.stats{grid-template-columns:minmax(0,1fr)}}
+.panel{
+  background:var(--glass);border:1px solid var(--line);border-radius:2px;
+  padding:12px 14px;margin-bottom:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+}
+.panel.small{font-size:12px;color:var(--dim)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field label{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--dim)}
+.field select,.field input[type="text"],.field input[type="number"]{
+  background:rgba(4,8,12,.9);border:1px solid #26394b;color:var(--text);
+  border-radius:2px;padding:7px 10px;font-size:13px;max-width:100%;font-family:var(--sans);
+}
+.field select:focus,.field input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 6px rgba(127,212,239,.25)}
+.field select option{background:#0a1219}
+.seg.tiers{flex-wrap:wrap}
+.field .tier-label{margin-bottom:5px}
+.field input[type="number"]{width:110px}
+.seg{display:flex;border:1px solid #33475a;border-radius:2px;overflow:hidden;background:rgba(4,8,12,.9)}
+.seg button{
+  background:transparent;color:var(--dim);border:0;padding:8px 14px;font-size:11px;cursor:pointer;
+  letter-spacing:.1em;text-transform:uppercase;font-family:var(--sans);white-space:nowrap;
+}
+.seg button+button{border-left:1px solid #33475a}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed="true"]{background:var(--cyan-dim);color:var(--cyan);font-weight:600;box-shadow:inset 0 2px 0 var(--cyan)}
+.badge{display:inline-block;padding:3px 9px;border-radius:2px;border:1px solid var(--line-hi);
+  background:var(--cyan-dim);color:var(--cyan);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;
+  font-family:var(--head);align-self:flex-end}
+.filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}
+.filters .field input{width:120px}
+.filters .field.search input{width:240px}
+.btn{
+  background:linear-gradient(#1b2836,#101820);border:1px solid #33475a;color:var(--text);
+  border-radius:2px;padding:8px 16px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+  cursor:pointer;font-weight:600;font-family:var(--sans);
+}
+.btn:hover{color:var(--cyan);border-color:var(--cyan);box-shadow:0 0 8px rgba(127,212,239,.20)}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--dim);font-weight:400}
+.btn.ghost:hover{color:var(--text);border-color:var(--dim);box-shadow:none}
+.btn:disabled{opacity:.35;cursor:default;box-shadow:none}
+#status{font-size:12px;color:var(--dim);margin:10px 0;min-height:20px;letter-spacing:.02em}
+#status .bar{height:4px;background:#101922;margin-top:8px;overflow:hidden;width:100%;border-radius:2px}
+#status .bar i{display:block;height:100%;background:var(--cyan);width:0;transition:width .2s;box-shadow:0 0 6px rgba(127,212,239,.6)}
+#status.error{color:var(--red)}
+#status b{color:var(--text)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);background:var(--glass-deep);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+table{border-collapse:collapse;width:100%;font-size:12.5px;min-width:1180px}
+thead th{
+  position:sticky;top:0;z-index:2;background:var(--glass-raise);color:var(--dim);
+  font-size:10px;text-transform:uppercase;letter-spacing:.14em;text-align:left;font-weight:600;
+  padding:9px 10px;border-bottom:1px solid var(--line-hi);white-space:nowrap;cursor:pointer;user-select:none;
+}
+thead th:hover{color:var(--cyan)}
+thead th.num,tbody td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+thead th .arrow{color:var(--cyan)}
+thead th[draggable="true"]{cursor:grab}
+thead th.dragging{opacity:.35;cursor:grabbing}
+thead th.drop-before{box-shadow:inset 2px 0 0 var(--cyan)}
+thead th.drop-after{box-shadow:inset -2px 0 0 var(--cyan)}
+tbody td{padding:6px 10px;border-bottom:1px solid #141e29;vertical-align:middle}
+tbody tr:nth-child(even){background:rgba(255,255,255,.012)}
+tbody tr:hover{background:var(--cyan-dim)}
+tbody tr.detail:hover{background:none}
+td.item{white-space:nowrap}
+td.item a{color:var(--text);text-decoration:none}
+td.item a:hover{color:var(--cyan);text-decoration:underline}
+td .icon{width:32px;height:32px;border-radius:2px;background:#04070c;border:1px solid var(--line);vertical-align:middle;margin-right:8px}
+.pill{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:2px;
+  padding:2px 7px 2px 3px;margin:1px 3px 1px 0;font-size:11.5px;background:rgba(4,8,12,.55);white-space:nowrap}
+.pill img{width:16px;height:16px;border-radius:2px}
+.toggle{background:none;border:0;color:var(--text);cursor:pointer;font-size:12.5px;padding:0;text-align:left;font-family:var(--sans)}
+.toggle:hover{color:var(--cyan)}
+.toggle strong{font-weight:600}
+.muted{color:var(--dim)}
+.small{font-size:11.5px}
+.text-profit{color:var(--green)}
+.text-loss{color:var(--red)}
+.text-tax{color:var(--gold)}
+.approx{color:var(--faint);text-decoration:none;margin-right:2px}
+.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:8px 2px}
+@media (max-width:900px){.detail-grid{grid-template-columns:minmax(0,1fr)}}
+.detail-grid h3{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--dim);margin:8px 0 4px;font-family:var(--head)}
+.detail-grid h3:first-child{margin-top:0}
+.detail-grid table{min-width:0;font-size:11.5px}
+.detail-grid th{position:static;font-size:9.5px;padding:5px 6px}
+.detail-grid td{padding:3px 6px}
+tr.line-strong td{font-weight:600;color:var(--text)}
+.warn{color:var(--amber)}
+.pager{display:flex;align-items:center;gap:12px;margin:12px 2px;font-size:12px;color:var(--dim);flex-wrap:wrap}
+.pager b{color:var(--text)}
+.legal{
+  margin-top:14px;padding-top:14px;border-top:1px solid var(--line);
+  font-size:10.5px;line-height:1.6;color:var(--faint);
+}
+@media (max-width:640px){
+  .filters .field.search input{width:100%}
+  .seg{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<div class="eve-bg" aria-hidden="true">
+  <img src="https://web.ccpgamescdn.com/aws/eveonline/images/FracturedSkies-bg.jpg?w=1920&q=75" alt="">
+  <video autoplay muted playsinline disablepictureinpicture disableremoteplayback preload="auto"
+    poster="https://web.ccpgamescdn.com/aws/eveonline/images/FracturedSkies-bg.jpg?w=1920&q=75">
+    <source src="https://web.ccpgamescdn.com/aws/eveonline/videos/FracturedSkies-WH.webm" type="video/webm">
+  </video>
+</div>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="../index.html">&#8592; EVE Tools</a>
+    <h1>Reactions
+      <span class="sub">The most profitable refinery reactions: buy inputs and react composite, biochemical and hybrid materials. Prices from the local EVE data snapshot.</span>
+    </h1>
+  </div>
+
+  <section class="stats" id="stats" aria-label="Reaction highlights">
+    <div class="stat"><span class="stat-label">Best daily profit / slot</span><span class="stat-value" id="statBest">—</span><span class="stat-sub" id="statBestSub"></span></div>
+    <div class="stat"><span class="stat-label">Profitable reactions</span><span class="stat-value" id="statProfit">—</span><span class="stat-sub" id="statProfitSub"></span></div>
+    <div class="stat"><span class="stat-label">Total reactions</span><span class="stat-value" id="statTotal">—</span><span class="stat-sub" id="statTotalSub"></span></div>
+    <div class="stat"><span class="stat-label">Best margin</span><span class="stat-value" id="statMargin">—</span><span class="stat-sub" id="statMarginSub"></span></div>
+  </section>
+
+  <section class="panel">
+    <div class="controls">
+      <div class="field">
+        <label class="tier-label">Tier</label>
+        <div class="seg tiers" role="tablist" aria-label="Tier" id="tierSeg">
+          <button type="button" data-tier="all" role="tab" aria-selected="false" aria-pressed="false">All</button>
+          <button type="button" data-tier="composite" role="tab" aria-selected="true" aria-pressed="true">Composite</button>
+          <button type="button" data-tier="biochemical" role="tab" aria-selected="false" aria-pressed="false">Biochemical</button>
+          <button type="button" data-tier="hybrid" role="tab" aria-selected="false" aria-pressed="false">Hybrid</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="regionSel">Price region</label>
+        <select id="regionSel"><option value="">Loading regions…</option></select>
+      </div>
+      <div class="field"><label for="taxIn">Facility tax %</label><input type="number" id="taxIn" min="0" max="100" step="0.1" value="0"></div>
+      <span class="badge" id="taxBadge" hidden>0.0% tax applied</span>
+    </div>
+  </section>
+  <section class="panel small" id="tierInfo"></section>
+
+  <section class="panel">
+    <div class="filters">
+      <div class="field"><label for="fProfitMin">Min daily profit</label><input type="number" id="fProfitMin" placeholder="min"></div>
+      <div class="field"><label for="fMarginMin">Min margin %</label><input type="number" id="fMarginMin" placeholder="min"></div>
+      <div class="field search"><label for="fSearch">Search product / input</label><input type="text" id="fSearch" placeholder="e.g. Ferrogel, Fullerides…"></div>
+      <button type="button" class="btn ghost" id="clearFilters">Clear filters</button>
+    </div>
+  </section>
+
+  <div id="status" role="status" aria-live="polite">Loading reactions data…</div>
+
+  <div class="tablewrap">
+    <table id="plan" aria-label="Reaction plans">
+      <thead><tr id="headRow"></tr></thead>
+      <tbody id="bodyRows"></tbody>
+    </table>
+  </div>
+  <div class="pager">
+    <button type="button" class="btn ghost" id="prevPage">&#8592; Prev</button>
+    <span id="pageInfo"></span>
+    <button type="button" class="btn ghost" id="nextPage">Next &#8594;</button>
+  </div>
+  <p class="muted small">Prices come from the stored order snapshots of the selected region. Inputs use buy-order prices, outputs use sell-order prices (median fallback shown as ~). Recipe quantities are the standard refinery reaction formulas (3h cycle, one slot). Facility tax is estimated on input + output value.</p>
+
+  <footer class="legal">
+    EVE Online and the EVE logo are the registered trademarks of CCP hf. All rights are reserved worldwide.
+    All other trademarks are the property of their respective owners. EVE Online, the EVE logo, EVE and all
+    associated logos and designs are the intellectual property of CCP hf. All artwork, screenshots, characters,
+    vehicles, storylines, world facts or other recognizable features of the intellectual property relating to
+    these trademarks are likewise the intellectual property of CCP hf. CCP is in no way
+    responsible for the content on or functioning of this website, nor can it be liable for any damage arising from
+    the use of this website.
+  </footer>
+</div>
+
+<script type="module">
+import { readParquet } from "../js/parquet-client.js?v=2";
+import { formatIsk } from "../js/format.js";
+"use strict";
+/* Reactions planner — static port of the eveindustry factory-planner (Go pi.Calculate*),
+   presented with the lp/ table shell and fed by the local prices + names snapshots. */
+const DATA = "../data/";
+const PAGE_SIZE = 100;
+const FORGE = 10000002;
+const FACTORY_SLOTS = 1;
+const DAY = 86400;
+
+const $ = (id) => document.getElementById(id);
+const regionSel = $("regionSel"), taxIn = $("taxIn"), taxBadge = $("taxBadge");
+const tierSeg = $("tierSeg");
+const tierInfo = $("tierInfo"), statusEl = $("status"), headRow = $("headRow"), bodyRows = $("bodyRows"), pageInfo = $("pageInfo");
+
+const TIERS = {
+  all: "All (Buy inputs)",
+  composite: "Composite (Buy inputs)",
+  biochemical: "Biochemical (Buy inputs)",
+  hybrid: "Hybrid (Buy inputs)",
+};
+function syncTierButtons() {
+  tierSeg.querySelectorAll("button[data-tier]").forEach((b) => {
+    const active = b.getAttribute("data-tier") === state.tier;
+    b.setAttribute("aria-pressed", String(active));
+    b.setAttribute("aria-selected", String(active));
+  });
+}
+
+const INFO = {
+  all: "All refinery reactions: composite, biochemical and hybrid materials in one list. Buys inputs and fuel blocks from the market and reacts them in a refinery (3h cycle, one slot).",
+  composite: "Moon-mineral reactions: buys intermediates and fuel blocks from the market and reacts composite materials in a refinery (3h cycle, one slot). Profit is sell value of the output minus buy cost of the inputs.",
+  biochemical: "Booster and molecular-forged reactions: buys inputs and fuel blocks from the market and reacts biochemical materials in a refinery (3h cycle, one slot). Profit is sell value of the output minus buy cost of the inputs.",
+  hybrid: "Polymer reactions: buys fullerites and other inputs from the market and reacts hybrid polymers in a refinery (3h cycle, one slot). Profit is sell value of the output minus buy cost of the inputs.",
+};
+
+/* Reaction formulas from the SDE (activities.reaction): [outputTypeId, name, outputQty, cycleSecs, [[inputId, qty]]].
+   Names resolve from names.parquet at runtime. */
+const S_COMP = [
+[16670,"",10000,10800,[[4247,5],[16655,100],[16659,100]]],
+[16671,"",10000,10800,[[4312,5],[16654,100],[16658,100]]],
+[16672,"",10000,10800,[[4051,5],[16657,100],[16661,100]]],
+[16673,"",10000,10800,[[4246,5],[16656,100],[16660,100]]],
+[16678,"",6000,10800,[[4247,5],[16660,100],[16665,100]]],
+[16679,"",3000,10800,[[4051,5],[16659,100],[16662,100]]],
+[16680,"",2200,10800,[[4312,5],[16658,100],[16663,100],[17959,100]]],
+[16681,"",1500,10800,[[4051,5],[16661,100],[16662,100],[16667,100]]],
+[16682,"",750,10800,[[4312,5],[16664,100],[16668,100],[17959,100]]],
+[16683,"",400,10800,[[4246,5],[16665,100],[16666,100],[16669,100],[17960,100]]],
+[17317,"",200,10800,[[4247,5],[16663,100],[16668,100],[17769,100],[17960,100]]],
+[33359,"",300,10800,[[4312,5],[16655,100],[33336,100]]],
+[33360,"",300,10800,[[4247,5],[16657,100],[33337,100]]],
+[33361,"",300,10800,[[4246,5],[16656,100],[16667,100]]],
+[33362,"",300,10800,[[4051,5],[16654,100],[16669,100]]],
+[57456,"",200,10800,[[16659,200],[16661,200],[57454,1]]],
+[57457,"",200,10800,[[57453,200],[57454,1],[57455,200]]]
+];
+const S_BIO = [
+[25237,"",15,10800,[[4051,5],[3645,20],[25268,20]]],
+[25241,"",12,10800,[[4051,5],[25237,15],[25242,15],[3683,20]]],
+[25242,"",15,10800,[[4051,5],[3645,20],[25273,20]]],
+[25252,"",15,10800,[[4247,5],[3645,20],[25277,20]]],
+[25283,"",12,10800,[[4051,5],[25241,12],[25332,15],[3773,20]]],
+[25330,"",15,10800,[[4312,5],[3645,20],[25274,20]]],
+[25331,"",15,10800,[[4312,5],[3645,20],[25275,20]]],
+[25332,"",15,10800,[[4247,5],[3645,20],[25276,20]]],
+[25333,"",15,10800,[[4246,5],[3645,20],[25278,20]]],
+[25334,"",15,10800,[[4246,5],[3645,20],[25279,20]]],
+[25335,"",12,10800,[[4051,5],[25237,15],[25242,15],[9850,20]]],
+[25336,"",12,10800,[[4312,5],[25330,15],[25331,15],[3683,20]]],
+[25337,"",12,10800,[[4312,5],[25330,15],[25331,15],[9850,20]]],
+[25338,"",12,10800,[[4247,5],[25252,15],[25332,15],[3683,20]]],
+[25339,"",12,10800,[[4247,5],[25252,15],[25332,15],[9850,20]]],
+[25340,"",12,10800,[[4246,5],[25333,15],[25334,15],[3683,20]]],
+[25341,"",12,10800,[[4246,5],[25333,15],[25334,15],[9850,20]]],
+[25342,"",12,10800,[[4051,5],[25335,12],[25252,15],[3773,20]]],
+[25343,"",12,10800,[[4312,5],[25336,12],[25333,15],[3773,20]]],
+[25344,"",12,10800,[[4312,5],[25337,12],[25334,15],[3773,20]]],
+[25345,"",12,10800,[[4247,5],[25338,12],[25242,15],[3773,20]]],
+[25346,"",12,10800,[[4247,5],[25339,12],[25237,15],[3773,20]]],
+[25347,"",12,10800,[[4246,5],[25340,12],[25331,15],[3773,20]]],
+[25348,"",12,10800,[[4246,5],[25341,12],[25330,15],[3773,20]]],
+[28686,"",30,10800,[[4051,5],[41,20],[28694,40]]],
+[28687,"",30,10800,[[4051,5],[41,20],[28697,40]]],
+[28688,"",30,10800,[[4312,5],[41,20],[28701,40]]],
+[28689,"",30,10800,[[4312,5],[41,20],[28696,40]]],
+[28690,"",30,10800,[[4247,5],[41,20],[28698,40]]],
+[28691,"",30,10800,[[4247,5],[41,20],[28699,40]]],
+[28692,"",30,10800,[[4246,5],[41,20],[28695,40]]],
+[28693,"",30,10800,[[4246,5],[41,20],[28700,40]]],
+[57458,"",20,10800,[[57443,1],[4246,5],[57459,80],[57460,80],[57461,80],[57462,80]]],
+[57459,"",20,10800,[[4247,5],[28698,40],[28699,40],[57445,1]]],
+[57460,"",20,10800,[[4051,5],[28694,40],[28697,40],[57446,1]]],
+[57461,"",20,10800,[[4312,5],[28696,40],[28701,40],[57447,1]]],
+[57462,"",20,10800,[[4246,5],[28695,40],[28700,40],[57448,1]]],
+[57463,"",20,10800,[[34,10000],[4247,5],[30371,500],[30374,500],[57452,1]]],
+[57464,"",20,10800,[[34,10000],[4246,5],[30372,500],[30375,500],[57452,1]]],
+[57465,"",20,10800,[[34,10000],[4051,5],[30370,500],[30373,500],[57452,1]]],
+[57466,"",10,10800,[[4247,5],[25276,10],[25277,10],[57445,1]]],
+[57467,"",10,10800,[[4051,5],[25268,10],[25273,10],[57446,1]]],
+[57468,"",10,10800,[[4312,5],[25274,10],[25275,10],[57447,1]]],
+[57469,"",10,10800,[[4246,5],[25278,10],[25279,10],[57448,1]]]
+];
+const S_HYB = [
+[30303,"",1000,10800,[[4312,5],[30371,100],[30370,200],[34,1000]]],
+[30304,"",250,10800,[[4246,5],[30371,100],[30370,300],[35,800]]],
+[30305,"",120,10800,[[4246,5],[30371,100],[30372,100],[36,600]]],
+[30306,"",160,10800,[[4246,5],[30372,100],[30373,100],[37,300]]],
+[30307,"",120,10800,[[4312,5],[30372,100],[30374,100],[38,200]]],
+[30308,"",160,10800,[[4247,5],[39,25],[30373,100],[30375,100]]],
+[30309,"",120,10800,[[4051,5],[30375,100],[30376,100],[38,400]]],
+[30310,"",160,10800,[[4051,5],[39,30],[30376,100],[30377,100]]],
+[30311,"",100,10800,[[4247,5],[40,80],[30374,100],[30378,100]]]
+];
+const S_ALL = [...S_COMP, ...S_BIO, ...S_HYB];
+const FALLBACK_NAMES = {};
+
+const state = {
+  tier: "composite",
+  regionId: FORGE,
+  tax: 0,
+  regions: [],
+  regionName: {},
+  typeName: new Map(),
+  rows: [],
+  filtered: [],
+  sortKey: "profit",
+  sortDir: -1,
+  order: null,
+  page: 0,
+  open: null,
+  pricesAt: "",
+};
+
+let staticCache = null;
+const numFmt = new Intl.NumberFormat("en-US");
+const fmt0 = (v) => (v == null || !isFinite(v) ? "—" : numFmt.format(Math.round(v)));
+const fmtPct = (v) => (v == null || !isFinite(v) ? "—" : (Math.round(v * 100) / 100).toFixed(1) + "%");
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+function setStatus(html, isError) {
+  statusEl.classList.toggle("error", Boolean(isError));
+  statusEl.innerHTML = html;
+}
+function progress(done, total, label) {
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  setStatus(esc(label) + " — <b>" + done + "/" + total + "</b><div class=\"bar\"><i style=\"width:" + pct + "%\"></i></div>");
+}
+function approx(source) {
+  return source === "median" ? '<abbr class="approx" title="Median price (no 5%/95% order-book depth)">~</abbr>' : "";
+}
+function tone(v) {
+  if (v == null || !isFinite(v) || v === 0) return "";
+  return v > 0 ? "text-profit" : "text-loss";
+}
+function isk(v) {
+  return v == null || !isFinite(v) ? "—" : esc(formatIsk(v));
+}
+function typeName(id) {
+  return state.typeName.get(Number(id)) || FALLBACK_NAMES[id] || ("#" + id);
+}
+
+function priceInput(prices, id) {
+  const p = prices.get(Number(id));
+  if (p && p.buy > 0) return { unit: p.buy, source: "buy", ok: true };
+  if (p && p.buyMedian > 0) return { unit: p.buyMedian, source: "median", ok: true };
+  return { unit: 0, source: null, ok: false };
+}
+function priceOutput(prices, id) {
+  const p = prices.get(Number(id));
+  let sell = null, sellSrc = null, buy = null;
+  if (p && p.sell > 0) { sell = p.sell; sellSrc = "sell"; }
+  else if (p && p.sellMedian > 0) { sell = p.sellMedian; sellSrc = "median"; }
+  if (p && p.buy > 0) { buy = p.buy; if (!sellSrc) sellSrc = "buy"; }
+  else if (p && p.buyMedian > 0) { buy = p.buyMedian; if (!sellSrc) sellSrc = "median"; }
+  return { sell, buy, source: sellSrc };
+}
+function applyTax(importVal, exportVal, profit, rate) {
+  const it = importVal * rate / 100, et = exportVal * rate / 100;
+  return { it, et, total: it + et, after: profit - it - et };
+}
+
+function calcSimple(schematics, prices, tax) {
+  const out = [];
+  for (const [oid, oname, oqty, cycle, inputs] of schematics) {
+    const rows = [];
+    let total = 0, ok = true;
+    for (const [iid, qty] of inputs) {
+      const { unit, source, ok: has } = priceInput(prices, iid);
+      if (!has) ok = false;
+      total += unit * qty;
+      rows.push({ typeId: iid, name: typeName(iid), qty, unitCost: unit, totalCost: unit * qty, hasPrice: has, priceSource: source });
+    }
+    const { sell, buy, source } = priceOutput(prices, oid);
+    if (sell == null && buy == null) ok = false;
+    const sellVal = sell != null ? sell * oqty : 0;
+    const buyVal = buy != null ? buy * oqty : 0;
+    const pSell = sellVal - total, pBuy = buyVal - total;
+    const cpd = cycle > 0 ? DAY / cycle : 0;
+    const dFac = pSell * cpd, dFacBuy = pBuy * cpd;
+    const dCost = total * cpd * FACTORY_SLOTS;
+    const dOut = sellVal * cpd * FACTORY_SLOTS;
+    const dProfit = dFac * FACTORY_SLOTS, dProfitBuy = dFacBuy * FACTORY_SLOTS;
+    const t = applyTax(dCost, dOut, dProfit, tax);
+    out.push({
+      kind: "step", outputTypeId: oid, outputName: typeName(oid) || oname, outputQty: oqty, cycleTime: cycle,
+      inputs: rows, totalInputCost: total, outputSellMin: sell, outputBuyMax: buy, outputPriceSource: source,
+      outputSellValue: sellVal, outputBuyValue: buyVal, profitPerCycleSell: pSell, profitPerCycleBuy: pBuy,
+      marginSell: total > 0 ? (pSell / total) * 100 : null,
+      cyclesPerDay: cpd, dailyProfitPerFactory: dFac, dailyProfitBuyPerFactory: dFacBuy, factorySlots: FACTORY_SLOTS,
+      dailyInputCostPlanet: dCost, dailyOutputSellPlanet: dOut, dailyProfitSellPlanet: dProfit, dailyProfitBuyPlanet: dProfitBuy,
+      pricesAvailable: ok, dailyImportTax: t.it, dailyExportTax: t.et, dailyTaxTotal: t.total, dailyProfitAfterTax: t.after,
+    });
+  }
+  out.sort((a, b) => b.dailyProfitPerFactory - a.dailyProfitPerFactory);
+  return out;
+}
+
+function rowProfit(r) { return r.kind === "step" ? (state.tax > 0 ? r.dailyProfitAfterTax : r.dailyProfitSellPlanet) : (state.tax > 0 ? r.dailyProfitAfterTax : r.dailyProfitSell); }
+function rowMargin(r) { return r.marginSell; }
+function rowInputCost(r) { return r.kind === "step" ? r.totalInputCost : r.totalDailyInputCost; }
+
+function columns() {
+  const tax = state.tax > 0;
+  {
+    const cols = [
+      { key: "product", label: "Product", get: (r) => r.outputName },
+      { key: "inputs", label: "Inputs", get: null },
+      { key: "inputCost", label: "Input cost", num: true, get: (r) => r.totalInputCost, fmt: fmt0 },
+      { key: "sell", label: "Sell (ea)", num: true, get: (r) => r.outputSellMin, fmt: fmt0 },
+      { key: "buy", label: "Buy (ea)", num: true, get: (r) => r.outputBuyMax, fmt: fmt0 },
+      { key: "cycle", label: "Profit / cycle", num: true, get: (r) => r.profitPerCycleSell, fmt: formatIsk },
+      { key: "profit", label: "Daily / slot", num: true, get: (r) => (tax ? r.dailyProfitAfterTax : r.dailyProfitSellPlanet), fmt: formatIsk },
+    ];
+    if (tax) cols.push({ key: "dailytax", label: "Daily tax", num: true, get: (r) => r.dailyTaxTotal, fmt: formatIsk });
+    cols.push({ key: "margin", label: "Margin", num: true, get: (r) => r.marginSell });
+    return cols;
+  }
+}
+function orderedColumns() {
+  const cols = columns();
+  if (!Array.isArray(state.order) || !state.order.length) return cols;
+  const byKey = new Map(cols.map((c) => [c.key, c]));
+  const out = [];
+  for (const k of state.order) if (byKey.has(k)) { out.push(byKey.get(k)); byKey.delete(k); }
+  for (const c of cols) if (byKey.has(c.key)) out.push(c);
+  return out;
+}
+function moveColumn(from, to, after) {
+  const order = orderedColumns().map((c) => c.key).filter((k) => k !== from);
+  let i = order.indexOf(to);
+  if (i === -1) return;
+  if (after) i++;
+  order.splice(i, 0, from);
+  state.order = order;
+  persist();
+  renderHead();
+  renderPage();
+}
+
+function pill(typeId, inner) {
+  return '<span class="pill"><img loading="lazy" width="16" height="16" alt="" onerror="this.style.display=\'none\'" src="https://images.evetech.net/types/' +
+    encodeURIComponent(typeId) + '/icon?size=32">' + inner + "</span>";
+}
+function icon(typeId, size) {
+  const s = size || 32;
+  return '<img class="icon" loading="lazy" width="' + s + '" height="' + s + '" alt="" onerror="this.style.display=\'none\'" src="https://images.evetech.net/types/' +
+    encodeURIComponent(typeId) + '/icon?size=' + s + '">';
+}
+function marginCell(pct) {
+  return '<span class="num small">' + (pct == null || !isFinite(pct) ? "—" : pct.toFixed(1) + "%") + "</span>";
+}
+function warnCell(r) {
+  return r.pricesAvailable ? "" : '<div class="small warn">⚠ Missing price data</div>';
+}
+function cycleLabel(s) {
+  if (s < 3600) return (s / 60).toFixed(0) + " min";
+  if (s < 86400) return (s / 3600).toFixed(1) + " hr";
+  return (s / 86400).toFixed(1) + " day";
+}
+
+async function loadStatic() {
+  if (staticCache) return staticCache;
+  const label = "Loading local reactions data";
+  const total = 2;
+  let done = 0;
+  progress(0, total, label);
+  const step = (p) => p.then((v) => { progress(++done, total, label); return v; });
+  const [names, prices] = await Promise.all([
+    step(readParquet(DATA + "names.parquet", ["id", "name", "kind"])),
+    step(readParquet(DATA + "prices.parquet", ["region_id", "type_id", "sell", "buy", "sell_median", "buy_median", "as_of"])),
+  ]);
+  staticCache = { names, prices };
+  return staticCache;
+}
+
+function buildRegions(s) {
+  const regionIds = new Set();
+  for (const p of s.prices) regionIds.add(Number(p.region_id));
+  const names = new Map();
+  for (const n of s.names) if (n.kind === "region") names.set(Number(n.id), n.name);
+  state.typeName = new Map();
+  for (const n of s.names) if (n.kind === "type") state.typeName.set(Number(n.id), n.name);
+  state.regionName = {};
+  for (const id of regionIds) state.regionName[id] = names.get(id) || ("#" + id);
+  state.regions = [...regionIds].sort((a, b) => String(state.regionName[a]).localeCompare(String(state.regionName[b])));
+}
+
+function pricesForRegion(s, regionId) {
+  const map = new Map();
+  let at = "";
+  for (const p of s.prices) {
+    if (Number(p.region_id) !== regionId) continue;
+    map.set(Number(p.type_id), {
+      buy: Number(p.buy) || 0, sell: Number(p.sell) || 0,
+      buyMedian: Number(p.buy_median) || 0, sellMedian: Number(p.sell_median) || 0,
+    });
+    if (p.as_of && (!at || String(p.as_of) > at)) at = String(p.as_of);
+  }
+  return { map, at };
+}
+
+async function reload() {
+  bodyRows.innerHTML = "";
+  state.open = null;
+  try {
+    const s = await loadStatic();
+    buildRegions(s);
+    if (!state.regionName[state.regionId]) state.regionId = state.regions.includes(FORGE) ? FORGE : state.regions[0];
+    regionSel.innerHTML = state.regions.map((id) =>
+      "<option value=\"" + id + "\">" + esc(state.regionName[id]) + "</option>").join("");
+    regionSel.value = String(state.regionId);
+    const { map, at } = pricesForRegion(s, state.regionId);
+    if (!map.size) throw new Error("No local market prices for this region");
+    state.pricesAt = at;
+    let rows;
+    if (state.tier === "biochemical") rows = calcSimple(S_BIO, map, state.tax);
+    else if (state.tier === "hybrid") rows = calcSimple(S_HYB, map, state.tax);
+    else if (state.tier === "all") rows = calcSimple(S_ALL, map, state.tax);
+    else rows = calcSimple(S_COMP, map, state.tax);
+    state.rows = rows;
+    state.page = 0;
+    applyView();
+  } catch (err) {
+    setStatus("Could not load reactions data: " + esc(err.message || err), true);
+  }
+}
+
+function readFilters() {
+  const num = (id) => {
+    const v = $(id).value.trim();
+    return v === "" ? null : parseFloat(v);
+  };
+  return { profitMin: num("fProfitMin"), marginMin: num("fMarginMin"), q: $("fSearch").value.trim().toLowerCase() };
+}
+
+function applyView() {
+  const f = readFilters();
+  let rows = state.rows.slice();
+  rows = rows.filter((r) => {
+    const profit = r.dailyProfitSellPlanet;
+    const m = r.marginSell;
+    if (f.profitMin != null && !(profit >= f.profitMin)) return false;
+    if (f.marginMin != null && !(m != null && m >= f.marginMin)) return false;
+    if (f.q) {
+      const hay = (r.outputName + " " + r.dailyInputs?.map((x) => x.name).join(" ") + " " +
+        (r.inputs || []).map((x) => x.name).join(" ") + " " + (r.p2Inputs || []).map((x) => x.name).join(" ")).toLowerCase();
+      if (!hay.includes(f.q)) return false;
+    }
+    return true;
+  });
+  const col = columns().find((c) => c.key === state.sortKey) || columns().find((c) => c.key === "profit");
+  const dir = state.sortDir;
+  rows.sort((a, b) => {
+    const va = col.get(a), vb = col.get(b);
+    if (col.key === "product" || typeof va === "string") {
+      return dir * String(va == null ? "" : va).localeCompare(String(vb == null ? "" : vb));
+    }
+    const na = va == null || !isFinite(va) ? -Infinity : va;
+    const nb = vb == null || !isFinite(vb) ? -Infinity : vb;
+    return dir * (na - nb);
+  });
+  state.filtered = rows;
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  if (state.page >= pages) state.page = pages - 1;
+  renderHead();
+  renderPage();
+  renderStats(rows);
+  tierInfo.textContent = INFO[state.tier] || "";
+  tierInfo.hidden = !tierInfo.textContent;
+  const when = state.pricesAt ? " · prices <b>" + esc(String(state.pricesAt).replace("T", " ").replace("Z", " UTC")) + "</b>" : "";
+  const shown = rows.length, total = state.rows.length;
+  setStatus("<b>" + esc(TIERS[state.tier] || state.tier) + "</b> · " +
+    esc(state.regionName[state.regionId] || state.regionId) + " · " +
+    (state.tax > 0 ? esc(Number(state.tax).toFixed(1)) + "% tax — " : "") +
+    "<b>" + numFmt.format(shown) + "</b> of " + numFmt.format(total) + " products" + when);
+}
+
+function renderStats(rows) {
+  let best = null, bestMargin = null, profitable = 0;
+  for (const r of rows) {
+    const profit = rowProfit(r), m = rowMargin(r);
+    if (!best || profit > rowProfit(best)) best = r;
+    if (m != null && isFinite(m) && (bestMargin == null || m > bestMargin)) bestMargin = m;
+    if (profit > 0) profitable++;
+  }
+  const set = (vId, sId, value, sub, title, toneCls) => {
+    const el = $(vId);
+    el.innerHTML = value;
+    el.title = title || "";
+    el.classList.toggle("tone-good", toneCls === "good");
+    el.classList.toggle("tone-bad", toneCls === "bad");
+    $(sId).textContent = sub || "";
+    $(sId).title = sub || "";
+  };
+  if (best) set("statBest", "statBestSub", esc(best.outputName) + '<br><span class="num">' + esc(formatIsk(rowProfit(best))) + "</span>",
+    "1 slot · " + cycleLabel(best.cycleTime) + " cycle", best.outputName, rowProfit(best) > 0 ? "good" : "bad");
+  else set("statBest", "statBestSub", "—", "");
+  set("statProfit", "statProfitSub", '<span class="num">' + numFmt.format(profitable) + "</span>",
+    profitable === 1 ? "product" : "products", "", profitable > 0 ? "good" : "");
+  set("statTotal", "statTotalSub", '<span class="num">' + numFmt.format(rows.length) + "</span>",
+    state.tier.replace(/_/g, " → ").replace("to", "→"), "");
+  if (bestMargin != null) set("statMargin", "statMarginSub", '<span class="num">' + bestMargin.toFixed(1) + "%</span>", "", "", bestMargin >= 0 ? "good" : "bad");
+  else set("statMargin", "statMarginSub", "—", "");
+}
+
+function renderHead() {
+  const cols = orderedColumns();
+  headRow.innerHTML = cols.map((c) => {
+    const arrow = c.key === state.sortKey ? ' <span class="arrow">' + (state.sortDir === 1 ? "▲" : "▼") + "</span>" : "";
+    return '<th draggable="true" data-key="' + c.key + '" class="' + (c.num ? "num" : "") + '" title="Drag to reorder · click to sort by ' + esc(c.label) + '">' + esc(c.label) + arrow + "</th>";
+  }).join("");
+  let dragKey = null;
+  headRow.querySelectorAll("th").forEach((th) => {
+    const k = th.getAttribute("data-key");
+    th.addEventListener("click", () => {
+      if (state.sortKey === k) state.sortDir *= -1;
+      else { state.sortKey = k; state.sortDir = (k === "product") ? 1 : -1; }
+      state.page = 0;
+      applyView();
+    });
+    th.addEventListener("dragstart", (e) => {
+      dragKey = k;
+      e.dataTransfer.effectAllowed = "move";
+      try { e.dataTransfer.setData("text/plain", k); } catch (err) { /* IE */ }
+      th.classList.add("dragging");
+    });
+    th.addEventListener("dragend", () => {
+      dragKey = null;
+      headRow.querySelectorAll("th").forEach((t) => t.classList.remove("dragging", "drop-before", "drop-after"));
+    });
+    th.addEventListener("dragover", (e) => {
+      if (!dragKey || dragKey === k) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      const r = th.getBoundingClientRect();
+      const after = (e.clientX - r.left) > r.width / 2;
+      th.classList.toggle("drop-before", !after);
+      th.classList.toggle("drop-after", after);
+      th._dropAfter = after;
+    });
+    th.addEventListener("dragleave", () => th.classList.remove("drop-before", "drop-after"));
+    th.addEventListener("drop", (e) => {
+      e.preventDefault();
+      let from = dragKey;
+      if (!from) { try { from = e.dataTransfer.getData("text/plain"); } catch (err) { from = null; } }
+      if (!from || from === k) return;
+      moveColumn(from, k, th._dropAfter === true);
+    });
+  });
+}
+
+function stepDetail(r, span) {
+  const inTier = "Input";
+  const outTier = "Output";
+  let h = '<tr class="detail"><td colspan="' + span + '"><div class="detail-grid"><div><h3>Input breakdown</h3><table><thead><tr><th scope="col">Material</th><th scope="col" class="num">Qty</th><th scope="col" class="num">Unit price</th><th scope="col" class="num">Total</th></tr></thead><tbody>';
+  for (const inp of r.inputs) {
+    h += "<tr><td>" + (inp.hasPrice ? "" : "⚠ ") + approx(inp.priceSource) + esc(inp.name) + '</td><td class="num">×' + inp.qty + '</td><td class="num">' +
+      (inp.hasPrice ? isk(inp.unitCost) : "—") + '</td><td class="num">' + (inp.hasPrice ? isk(inp.totalCost) : "—") + "</td></tr>";
+  }
+  h += '<tr class="line-strong"><td colspan="3">Total input cost</td><td class="num">' + isk(r.totalInputCost) + "</td></tr></tbody></table></div><div><h3>Profitability</h3><table><tbody>";
+  const line = (label, value, cls, strong) => '<tr' + (strong ? ' class="line-strong"' : "") + '><th scope="row">' + esc(label) + '</th><td class="num ' + (cls || "") + '">' + value + "</td></tr>";
+  h += line("Output qty per cycle", r.outputQty);
+  h += line("Output value (sell)", isk(r.outputSellValue));
+  h += line("Output value (buy)", isk(r.outputBuyValue));
+  h += line("Cycles per day", r.cyclesPerDay.toFixed(1));
+  h += line("Profit / cycle (sell)", isk(r.profitPerCycleSell), tone(r.profitPerCycleSell), true);
+  h += line("Profit / cycle (buy)", isk(r.profitPerCycleBuy), tone(r.profitPerCycleBuy), true);
+  h += line("Daily / slot (sell)", isk(r.dailyProfitPerFactory), tone(r.dailyProfitPerFactory), true);
+  h += line("Daily / slot (buy)", isk(r.dailyProfitBuyPerFactory), tone(r.dailyProfitBuyPerFactory), true);
+  h += line("Daily input cost / slot", isk(r.dailyInputCostPlanet));
+  h += line("Daily output value / slot (sell)", isk(r.dailyOutputSellPlanet));
+  h += line("Daily profit / slot (sell)", isk(r.dailyProfitSellPlanet), tone(r.dailyProfitSellPlanet), true);
+  h += line("Daily profit / slot (buy)", isk(r.dailyProfitBuyPlanet), tone(r.dailyProfitBuyPlanet), true);
+  if (state.tax > 0) {
+    h += line("Daily import tax (" + inTier + ", " + state.tax + "%)", isk(r.dailyImportTax), "text-tax");
+    h += line("Daily export tax (" + outTier + ", " + state.tax + "%)", isk(r.dailyExportTax), "text-tax");
+    h += line("Total daily tax", isk(r.dailyTaxTotal), "text-tax");
+    h += line("Net daily profit / slot", isk(r.dailyProfitAfterTax), tone(r.dailyProfitAfterTax), true);
+  }
+  return h + "</tbody></table></div></div></td></tr>";
+}
+
+function renderPage() {
+  const rows = state.filtered;
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const start = state.page * PAGE_SIZE;
+  const slice = rows.slice(start, start + PAGE_SIZE);
+  const cols = orderedColumns();
+  let html = "";
+  for (const r of slice) {
+    const key = r.outputTypeId;
+    const open = state.open === key;
+    html += "<tr>";
+    for (const c of cols) {
+      if (c.key === "product") {
+        const sub = '<div class="muted small">×' + r.outputQty + " per cycle · " + cycleLabel(r.cycleTime) + "</div>" + warnCell(r);
+        html += '<td class="item">' + icon(r.outputTypeId, 32) +
+          '<button type="button" class="toggle" data-open="' + key + '" aria-expanded="' + open + '">' + (open ? "▾" : "▸") + " <strong>" + esc(r.outputName) + "</strong></button>" + sub + "</td>";
+      } else if (c.key === "inputs") {
+        const list = r.inputs;
+        html += "<td>" + list.map((x) =>
+          pill(x.typeId, (x.hasPrice ? "" : "⚠ ") + approx(x.priceSource) + esc(x.name) + " ×" + x.qty)
+        ).join("") + "</td>";
+      } else if (c.key === "margin") {
+        html += "<td>" + marginCell(r.marginSell) + "</td>";
+      } else if (c.key === "profit") {
+        const v = state.tax > 0 ? r.dailyProfitAfterTax : r.dailyProfitSellPlanet;
+        html += '<td class="num ' + tone(v) + '"><strong>' + isk(v) + "</strong></td>";
+      } else if (c.key === "dailytax") {
+        html += '<td class="num text-tax">' + isk(r.dailyTaxTotal) + "</td>";
+      } else {
+        const v = c.get(r);
+        html += '<td class="' + (c.num ? "num" : "") + '">' + esc(c.fmt ? c.fmt(v) : (v == null ? "—" : v)) + "</td>";
+      }
+    }
+    html += "</tr>";
+    if (open) html += stepDetail(r, cols.length);
+  }
+  bodyRows.innerHTML = html || '<tr><td colspan="' + cols.length + '" style="text-align:center;color:var(--dim);padding:24px">No products match the current filters.</td></tr>';
+  bodyRows.querySelectorAll("[data-open]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const k = Number(btn.getAttribute("data-open"));
+      state.open = state.open === k ? null : k;
+      renderPage();
+    });
+  });
+  pageInfo.innerHTML = rows.length
+    ? "Page <b>" + (state.page + 1) + "</b> of <b>" + pages + "</b> · rows " + numFmt.format(start + 1) + "–" + numFmt.format(Math.min(start + PAGE_SIZE, rows.length)) + " of <b>" + numFmt.format(rows.length) + "</b>"
+    : "No rows";
+  $("prevPage").disabled = state.page <= 0;
+  $("nextPage").disabled = state.page >= pages - 1;
+}
+
+function persist() {
+  try {
+    localStorage.setItem("evetools.reactions", JSON.stringify({
+      tier: state.tier, regionId: state.regionId, tax: taxIn.value,
+      order: state.order || null,
+      profitMin: $("fProfitMin").value, marginMin: $("fMarginMin").value, q: $("fSearch").value,
+    }));
+  } catch (e) { /* private mode */ }
+}
+function restore() {
+  try {
+    const s = JSON.parse(localStorage.getItem("evetools.reactions") || "{}");
+    if (s.tier && TIERS[s.tier]) { state.tier = s.tier; }
+    if (s.regionId) state.regionId = Number(s.regionId);
+    if (s.tax != null) taxIn.value = s.tax;
+    if (Array.isArray(s.order) && s.order.length) state.order = s.order.filter((k) => typeof k === "string");
+    if (s.profitMin != null) $("fProfitMin").value = s.profitMin;
+    if (s.marginMin != null) $("fMarginMin").value = s.marginMin;
+    if (s.q != null) $("fSearch").value = s.q;
+  } catch (e) { /* ignore */ }
+}
+function syncTax() {
+  const raw = taxIn.value.trim();
+  const parsed = raw === "" ? 0 : Number(raw);
+  state.tax = !isFinite(parsed) ? 0 : Math.max(0, Math.min(100, parsed));
+  if (state.tax > 0) {
+    taxBadge.hidden = false;
+    taxBadge.textContent = state.tax.toFixed(1) + "% tax applied";
+  } else taxBadge.hidden = true;
+}
+
+let taxTimer = null;
+async function init() {
+  restore();
+  syncTax();
+  syncTierButtons();
+  try {
+    await reload();
+  } catch (err) {
+    setStatus("Could not load reactions data: " + esc(err.message || err), true);
+  }
+}
+
+tierSeg.querySelectorAll("button[data-tier]").forEach((b) => {
+  b.addEventListener("click", () => {
+    if (state.tier === b.getAttribute("data-tier")) return;
+    state.tier = b.getAttribute("data-tier");
+    state.sortKey = "profit"; state.sortDir = -1;
+    syncTierButtons(); persist(); reload();
+  });
+});
+regionSel.addEventListener("change", () => { state.regionId = Number(regionSel.value); persist(); reload(); });
+taxIn.addEventListener("input", () => {
+  clearTimeout(taxTimer);
+  taxTimer = setTimeout(() => { syncTax(); persist(); reload(); }, 400);
+});
+for (const id of ["fProfitMin", "fMarginMin", "fSearch"]) {
+  $(id).addEventListener("input", () => { state.page = 0; persist(); applyView(); });
+}
+$("clearFilters").addEventListener("click", () => {
+  for (const id of ["fProfitMin", "fMarginMin", "fSearch"]) $(id).value = "";
+  state.page = 0; applyView();
+});
+$("prevPage").addEventListener("click", () => { if (state.page > 0) { state.page--; renderPage(); } });
+$("nextPage").addEventListener("click", () => { if ((state.page + 1) * PAGE_SIZE < state.filtered.length) { state.page++; renderPage(); } });
+
+init();
+</script>
+</body>
+</html>

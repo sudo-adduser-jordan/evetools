@@ -1,0 +1,123 @@
+{
+  "generated_at": "2026-12-04T01:29:16Z",
+  "sources": {
+    "sde": {
+      "label": "EVE SDE",
+      "url": "https://developers.eveonline.com/static-data/eve-online-static-data-latest-jsonl.zip",
+      "task": "task sde",
+      "schedule": "17 0,6,12,18 * * *"
+    },
+    "market": {
+      "label": "EVE Ref market orders",
+      "url": "https://data.everef.net/market-orders/market-orders-latest.v3.csv.bz2",
+      "task": "task market + task prices",
+      "schedule": "*/30 * * * *"
+    },
+    "contracts": {
+      "label": "EVE Ref public contracts",
+      "url": "https://data.everef.net/public-contracts/public-contracts-latest.v2.tar.bz2",
+      "task": "task contracts",
+      "schedule": "*/30 * * * *"
+    }
+  },
+  "files": [
+    {
+      "name": "contract_bids.parquet",
+      "group": "contracts",
+      "rows": 983,
+      "bytes": 17986,
+      "mtime": "2026-12-03T08:47:39Z"
+    },
+    {
+      "name": "contract_dynamic_items.parquet",
+      "group": "contracts",
+      "rows": 12683,
+      "bytes": 184200,
+      "mtime": "2026-12-03T08:47:39Z"
+    },
+    {
+      "name": "contract_dynamic_items_dogma_attributes.parquet",
+      "group": "contracts",
+      "rows": 304156,
+      "bytes": 1119278,
+      "mtime": "2026-12-03T08:47:40Z"
+    },
+    {
+      "name": "contract_dynamic_items_dogma_effects.parquet",
+      "group": "contracts",
+      "rows": 48439,
+      "bytes": 213573,
+      "mtime": "2026-12-03T08:47:40Z"
+    },
+    {
+      "name": "contract_items.parquet",
+      "group": "contracts",
+      "rows": 395124,
+      "bytes": 5265904,
+      "mtime": "2026-12-03T08:47:41Z"
+    },
+    {
+      "name": "contracts.parquet",
+      "group": "contracts",
+      "rows": 50105,
+      "bytes": 1630759,
+      "mtime": "2026-12-03T08:47:41Z"
+    },
+    {
+      "name": "industry_builds.parquet",
+      "group": "derived",
+      "rows": 4885,
+      "bytes": 132053,
+      "mtime": "2026-12-04T00:54:06Z"
+    },
+    {
+      "name": "lp_offers.parquet",
+      "group": "derived",
+      "rows": 2234820,
+      "bytes": 21498515,
+      "mtime": "2026-12-03T21:07:30Z"
+    },
+    {
+      "name": "lp_stores.parquet",
+      "group": "derived",
+      "rows": 12670,
+      "bytes": 33925,
+      "mtime": "2026-12-03T21:07:31Z"
+    },
+    {
+      "name": "market.parquet",
+      "group": "market",
+      "rows": 1609184,
+      "bytes": 31642655,
+      "mtime": "2026-12-03T08:47:37Z"
+    },
+    {
+      "name": "names.parquet",
+      "group": "derived",
+      "rows": 78813,
+      "bytes": 1213694,
+      "mtime": "2026-12-03T23:27:15Z"
+    },
+    {
+      "name": "prices.parquet",
+      "group": "market",
+      "rows": 208608,
+      "bytes": 4568963,
+      "mtime": "2026-12-03T20:50:01Z"
+    },
+    {
+      "name": "types.parquet",
+      "group": "sde",
+      "rows": 53959,
+      "bytes": 32645687,
+      "mtime": "2026-12-03T08:47:21Z"
+    }
+  ],
+  "freshness": {
+    "market_max_modified": "2026-12-03 00:16:41-08",
+    "prices_as_of": "2026-12-03 00:16:41-08",
+    "contracts_min_issued": "2026-11-05 00:12:00-08",
+    "contracts_max_issued": "2026-12-03 00:16:21-08",
+    "contracts_max_modified": "2026-12-03 00:18:23-08"
+  }
+}

@@ -70,6 +70,7 @@ jobs:
               prices|names|industry|lp|derived) task "$DATASET" ;;
             esac
           fi
+          task manifest
           task verify
 
       - name: Commit changes

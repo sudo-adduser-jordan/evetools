@@ -19,7 +19,7 @@ Use Task (go-task v3). `task install` provisions the DuckDB CLI into the ignored
 |------|------|
 | Full task list and source URLs | `Taskfile.yml` |
 | Schedule, manual dispatch, automated commits | `.github/workflows/data.yml` |
-| Site pages | `index.html`, `cosmos/`, `contracts/`, `industry/`, `lp/`, `pi/` |
+| Site pages | `index.html`, `cosmos/`, `contracts/`, `data/`, `industry/`, `lp/`, `pi/` |
 | Browser Parquet reader | `js/parquet-client.js` (hyparquet imported from jsDelivr as an ES module) |
 
 ## Key Conventions
