@@ -6,12 +6,12 @@
     <meta name="robots" content="index,follow" />
     <meta
       name="description"
-      content="EVE Online tools: an LP store calculator with live Jita pricing, Janice item appraisal, the EVE Market Browser, EVE Industry profitability rankings, a public contract browser, zTripwire wormhole mapping, Marketmailer arbitrage alerts, and COSMOS mission trackers for all eight empire and pirate lines."
+      content="EVE Online tools: an LP store calculator with live Jita pricing, a PI factory planner, Janice item appraisal, the EVE Market Browser, EVE Industry profitability rankings, a public contract browser, zTripwire wormhole mapping, Marketmailer arbitrage alerts, and COSMOS mission trackers for all eight empire and pirate lines."
     />
     <meta property="og:title" content="EVE Tools" />
     <meta
       property="og:description"
-      content="LP store calculator with live Jita pricing, Janice item appraisal, the EVE Market Browser, EVE Industry rankings, a public contract browser, zTripwire wormhole mapping, Marketmailer, and COSMOS trackers."
+      content="LP store calculator with live Jita pricing, PI factory planner, Janice item appraisal, the EVE Market Browser, EVE Industry rankings, a public contract browser, zTripwire wormhole mapping, Marketmailer, and COSMOS trackers."
     />
     <meta property="og:type" content="website" />
     <title>eve tools</title>
@@ -151,23 +151,24 @@
       .esi-status[data-state="offline"] .esi-sep,
       .esi-status[data-state="offline"] .esi-count,
       .esi-status[data-state="offline"] .esi-online { display: none; }
-      /* 1:list gate: the COSMOS tracker is the featured "1" panel at 3/7 width;
+      /* 1:list gate: the COSMOS tracker is the featured "1" panel at 3/8 width;
          the remaining tools form the stacked list. Each tool keeps its own
          accent from the New Eden neocom palette. */
       .gate {
         position: relative; z-index: 1;
         flex: 1; width: 100%; max-width: 1200px; margin: 0 auto;
-        display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 4fr); grid-template-rows: repeat(7, 1fr);
+        display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 4fr); grid-template-rows: repeat(8, 1fr);
       }
       .gate-panel.gate-cosmos { grid-column: 1; grid-row: 1 / -1; border-right: 1px solid var(--line); padding: clamp(22px, 3vw, 40px); }
-      .gate-lp, .gate-janice, .gate-market, .gate-industry, .gate-contracts, .gate-gatecamp, .gate-tripwire { grid-column: 2; }
+      .gate-lp, .gate-janice, .gate-market, .gate-industry, .gate-pi, .gate-contracts, .gate-gatecamp, .gate-tripwire { grid-column: 2; }
       .gate-lp { grid-row: 1; }
       .gate-janice { grid-row: 2; }
       .gate-market { grid-row: 3; }
       .gate-contracts { grid-row: 4; }
       .gate-gatecamp { grid-row: 5; }
       .gate-industry { grid-row: 6; }
-      .gate-tripwire { grid-row: 7; }
+      .gate-pi { grid-row: 7; }
+      .gate-tripwire { grid-row: 8; }
       .gate-panel {
         --accent: var(--cyan);
         --accent-dim: var(--cyan-dim);
@@ -179,11 +180,12 @@
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
         transition: background-color .18s;
       }
-      .gate-market, .gate-industry, .gate-contracts, .gate-gatecamp, .gate-lp, .gate-tripwire { border-top: 1px solid var(--line); }
+      .gate-market, .gate-industry, .gate-pi, .gate-contracts, .gate-gatecamp, .gate-lp, .gate-tripwire { border-top: 1px solid var(--line); }
       .gate-lp { --accent: var(--cyan); --accent-dim: var(--cyan-dim); }
       .gate-janice { --accent: var(--gold); --accent-dim: rgba(200, 167, 90, .13); }
       .gate-market { --accent: var(--steel); --accent-dim: var(--steel-dim); }
       .gate-industry { --accent: var(--amber); --accent-dim: rgba(216, 167, 90, .13); }
+      .gate-pi { --accent: var(--cyan); --accent-dim: var(--cyan-dim); }
       .gate-contracts { --accent: var(--gold); --accent-dim: rgba(200, 167, 90, .13); }
       .gate-gatecamp { --accent: var(--red); --accent-dim: rgba(224, 106, 106, .13); }
       .gate-tripwire { --accent: var(--ion); --accent-dim: var(--ion-dim); }
@@ -302,12 +304,12 @@
       @media (max-width: 1024px) {
         .gate { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; align-content: start; }
         /* Collapse the explicit placement so the panels stack in source order. */
-        .gate-lp, .gate-janice, .gate-market, .gate-industry, .gate-contracts, .gate-gatecamp, .gate-tripwire, .gate-cosmos {
+        .gate-lp, .gate-janice, .gate-market, .gate-industry, .gate-pi, .gate-contracts, .gate-gatecamp, .gate-tripwire, .gate-cosmos {
           grid-column: 1; grid-row: auto;
         }
         .gate-panel { padding: 26px 20px; gap: 12px; justify-content: flex-start; }
         .gate-panel.gate-cosmos { padding: 26px 20px; border-right: none; border-bottom: 1px solid var(--line); }
-        .gate-market, .gate-industry, .gate-contracts, .gate-gatecamp, .gate-lp, .gate-tripwire { border-top: 1px solid var(--line); }
+        .gate-market, .gate-industry, .gate-pi, .gate-contracts, .gate-gatecamp, .gate-lp, .gate-tripwire { border-top: 1px solid var(--line); }
         .gate-panel.list-item {
           display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 22px 20px;
         }
@@ -464,6 +466,22 @@
         </div>
       </article>
 
+      <article class="gate-panel list-item gate-pi">
+        <a rel="noopener noreferrer" target="_blank" class="panel-icon" href="pi/index.html" aria-label="Open PI Factory Planner">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+          </svg>
+        </a>
+        <div class="list-body">
+          <div class="list-copy">
+            <h2>PI Factory Planner <span class="beta-tag">New</span></h2>
+            <p class="lead">The most profitable factory planet, priced in Jita.</p>
+          </div>
+          <a rel="noopener noreferrer" target="_blank" class="panel-cta" href="pi/index.html" aria-label="Open PI Factory Planner">Open <span class="arrow">&#8594;</span></a>
+        </div>
+      </article>
+
       <article class="gate-panel list-item gate-tripwire">
         <a rel="noopener noreferrer" target="_blank" class="panel-icon" href="https://ztripwire.gigalixirapp.com/" aria-label="Open zTripwire">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -491,6 +509,7 @@
       <a rel="noopener noreferrer" target="_blank" href="industry/index.html">EVE Industry</a>
       <a rel="noopener noreferrer" target="_blank" href="https://eve-gatecheck.space/eve/">EVE Gatecamp Check</a>
       <a rel="noopener noreferrer" target="_blank" href="lp/index.html">LP Store</a>
+      <a rel="noopener noreferrer" target="_blank" href="pi/index.html">PI Factory</a>
       <a rel="noopener noreferrer" target="_blank" href="cosmos/index.html">COSMOS tracker</a>
       <a rel="noopener noreferrer" target="_blank" href="https://ztripwire.gigalixirapp.com/">zTripwire</a>
       <a
