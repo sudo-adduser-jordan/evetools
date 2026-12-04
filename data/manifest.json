@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T01:29:16Z",
+  "generated_at": "2026-12-04T05:31:46Z",
   "sources": {
     "sde": {
       "label": "EVE SDE",
@@ -67,8 +67,8 @@
       "name": "industry_builds.parquet",
       "group": "derived",
       "rows": 4885,
-      "bytes": 132053,
-      "mtime": "2026-12-04T00:54:06Z"
+      "bytes": 134405,
+      "mtime": "2026-12-04T05:31:38Z"
     },
     {
       "name": "lp_offers.parquet",

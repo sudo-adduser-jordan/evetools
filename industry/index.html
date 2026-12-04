@@ -241,30 +241,34 @@ td.bp .icon{width:24px;height:24px;margin-right:8px}
           <button type="button" id="modeBuy" aria-pressed="false">Buy</button>
         </div>
       </div>
-      <div class="field"><label for="meIn">Blueprint ME</label><input type="number" id="meIn" min="0" max="10" step="1" value="0"></div>
-      <div class="field"><label for="runsIn">Runs</label><input type="number" id="runsIn" min="1" max="1000" step="1" value="1"></div>
       <div class="field"><label for="taxIn">Sales tax %</label><input type="number" id="taxIn" min="0" max="50" step="0.5" value="4"></div>
-      <div class="field"><label for="ordersIn">Min orders</label><input type="number" id="ordersIn" min="1" step="1" value="20"></div>
-      <div class="field"><label for="volumeIn">Min volume</label><input type="number" id="volumeIn" min="1" step="1" value="100"></div>
+      <div class="field"><label for="fProfitMin">Min profit</label><input type="number" id="fProfitMin" placeholder="min"></div>
+      <div class="field"><label for="fIskMin">Min ISK/hr</label><input type="number" id="fIskMin" placeholder="min"></div>
+      <div class="field"><label for="fMarginMin">Min margin %</label><input type="number" id="fMarginMin" placeholder="min"></div>
       <label class="check" for="onlyProfit"><input type="checkbox" id="onlyProfit"> Only profitable</label>
-      <button type="button" class="btn ghost" id="reloadBtn">Refresh prices</button>
     </div>
   </section>
 
   <section class="panel">
     <div class="filters">
-      <div class="field"><label for="fProfitMin">Min profit</label><input type="number" id="fProfitMin" placeholder="min"></div>
-      <div class="field"><label for="fIskMin">Min ISK/hr</label><input type="number" id="fIskMin" placeholder="min"></div>
-      <div class="field"><label for="fMarginMin">Min margin %</label><input type="number" id="fMarginMin" placeholder="min"></div>
       <div class="field search"><label for="fSearch">Search product / blueprint</label><input type="text" id="fSearch" placeholder="e.g. Raven, Isotope, Armor…"></div>
       <label class="check" for="fHideFaction" title="Faction Navy, pirate and CONCORD variants (meta group 4)"><input type="checkbox" id="fHideFaction"> Hide faction</label>
       <label class="check" for="fHideT2" title="Tech II ships, modules and components"><input type="checkbox" id="fHideT2"> Hide T2</label>
-      <label class="check" for="fHideMeta" title="Meta 1–4 named modules"><input type="checkbox" id="fHideMeta"> Hide meta</label>
       <label class="check" for="fHideCapital" title="Capital ships, capital modules and construction components"><input type="checkbox" id="fHideCapital"> Hide capital</label>
       <label class="check" for="fHideDrugs" title="Combat boosters and cerebral accelerators"><input type="checkbox" id="fHideDrugs"> Hide drugs</label>
       <label class="check" for="fHideRigs" title="Small, medium, large and capital rigs"><input type="checkbox" id="fHideRigs"> Hide rigs</label>
       <label class="check" for="fHideShips" title="All ships by hull group"><input type="checkbox" id="fHideShips"> Hide ships</label>
-      <label class="check" for="fHideDefault" title="Default exclusion: missing/unpublished blueprints, meta variants, storyline, officer and deadspace drops, expired items, SOCT ships"><input type="checkbox" id="fHideDefault" checked> Hide default</label>
+      <label class="check" for="fHideEvent" title="Event, limited-issue, abyssal and special-edition items"><input type="checkbox" id="fHideEvent"> Hide event</label>
+      <label class="check" for="fHideStructures" title="Upwell structures, structure modules, services and rigs (SDE categories 65/66)"><input type="checkbox" id="fHideStructures"> Hide structures</label>
+      <label class="check" for="fHideSubsystems" title="Strategic cruiser subsystems"><input type="checkbox" id="fHideSubsystems"> Hide subsystems</label>
+      <label class="check" for="fHideTrig" title="Triglavian ships and modules"><input type="checkbox" id="fHideTrig"> Hide trig</label>
+      <label class="check" for="fHideAmmo" title="Ammunition, charges, missiles, bombs, probes and scripts (SDE category 8)"><input type="checkbox" id="fHideAmmo"> Hide ammo</label>
+      <label class="check" for="fHideDrones" title="Drones and fighters"><input type="checkbox" id="fHideDrones"> Hide drones</label>
+      <label class="check" for="fHideT1" title="Base Tech I modules"><input type="checkbox" id="fHideT1"> Hide t1</label>
+      <label class="check" for="fHideDeployables" title="Mobile deployables (SDE category 22)"><input type="checkbox" id="fHideDeployables"> Hide deployables</label>
+      <label class="check" for="fHideSov" title="Sovereignty hub and upgrades"><input type="checkbox" id="fHideSov"> Hide sov</label>
+      <label class="check" for="fHideMisc" title="Anything not covered by the other filters"><input type="checkbox" id="fHideMisc"> Hide misc</label>
+      <label class="check" for="fHideDefault" title="Default exclusion: missing/unpublished blueprints, meta variants, storyline, officer and deadspace drops, civilian gear, starbase structures, research loot, expired items, SOCT ships"><input type="checkbox" id="fHideDefault" checked> Hide default</label>
       <button type="button" class="btn ghost" id="clearFilters">Clear filters</button>
     </div>
   </section>
@@ -377,8 +381,7 @@ const REGIONS = {
 };
 
 const $ = (id) => document.getElementById(id);
-const regionSel = $("regionSel"), meIn = $("meIn"), runsIn = $("runsIn"), taxIn = $("taxIn");
-const ordersIn = $("ordersIn"), volumeIn = $("volumeIn");
+const regionSel = $("regionSel"), taxIn = $("taxIn");
 const onlyProfit = $("onlyProfit"), statusEl = $("status"), headRow = $("headRow");
 const bodyRows = $("bodyRows"), pageInfo = $("pageInfo");
 
@@ -471,6 +474,15 @@ async function loadStatic() {
     isDrug: Boolean(b.is_drug),
     isRig: Boolean(b.is_rig),
     isShip: Boolean(b.is_ship),
+    isEvent: Boolean(b.is_event),
+    isStructure: Boolean(b.is_structure),
+    isSubsystem: Boolean(b.is_subsystem),
+    isTrig: Boolean(b.is_trig),
+    isAmmo: Boolean(b.is_ammo),
+    isDrone: Boolean(b.is_drone),
+    isT1: Boolean(b.is_t1),
+    isDeployables: Boolean(b.is_deployables),
+    isSov: Boolean(b.is_sov),
     isUnpub: Boolean(b.is_unpub),
   }));
   staticCache = { builds, names: nameMap, prices };
@@ -537,11 +549,24 @@ async function reload() {
         isFaction: b.isFaction,
         isT2: b.isT2,
         isMeta: b.isMeta,
+        isEvent: b.isEvent,
+        isStructure: b.isStructure,
+        isSubsystem: b.isSubsystem,
+        isTrig: b.isTrig,
+        isAmmo: b.isAmmo,
+        isDrone: b.isDrone,
+        isT1: b.isT1,
+        isDeployables: b.isDeployables,
+        isSov: b.isSov,
         isCapital: b.isCapital,
         isDrug: b.isDrug,
         isRig: b.isRig,
         isShip: b.isShip,
-        isUnpub: b.isUnpub
+        isUnpub: b.isUnpub,
+        misc: !(b.isFaction || b.isT2 || b.isMeta || b.isEvent || b.isStructure ||
+          b.isSubsystem || b.isTrig || b.isAmmo || b.isDrone || b.isT1 ||
+          b.isDeployables || b.isSov || b.isCapital || b.isDrug || b.isRig ||
+          b.isShip || b.isUnpub)
       });
     }
     state.priceAt = p.at;
@@ -587,11 +612,20 @@ function readFilters() {
     q: $("fSearch").value.trim().toLowerCase(),
     hideFaction: $("fHideFaction").checked,
     hideT2: $("fHideT2").checked,
-    hideMeta: $("fHideMeta").checked,
     hideCapital: $("fHideCapital").checked,
     hideDrugs: $("fHideDrugs").checked,
     hideRigs: $("fHideRigs").checked,
     hideShips: $("fHideShips").checked,
+    hideEvent: $("fHideEvent").checked,
+    hideStructures: $("fHideStructures").checked,
+    hideSubsystems: $("fHideSubsystems").checked,
+    hideTrig: $("fHideTrig").checked,
+    hideAmmo: $("fHideAmmo").checked,
+    hideDrones: $("fHideDrones").checked,
+    hideT1: $("fHideT1").checked,
+    hideDeployables: $("fHideDeployables").checked,
+    hideSov: $("fHideSov").checked,
+    hideMisc: $("fHideMisc").checked,
     hideDefault: $("fHideDefault").checked
   };
 }
@@ -604,9 +638,9 @@ function columns() {
     { key: "margin", label: "Margin", num: true, get: (o) => o.margin, fmt: fmtPct },
     { key: "revenue", label: "Revenue", num: true, get: (o) => o.revenue, fmt: formatIsk },
     { key: "cost", label: "Material cost", num: true, get: (o) => o.cost, fmt: formatIsk },
+    { key: "copy", label: "Materials", get: null, nosort: true },
     { key: "time", label: "Build time", num: true, get: (o) => o.buildSeconds, fmt: formatTime },
-    { key: "bp", label: "Blueprint", get: (o) => o.bpName },
-    { key: "copy", label: "Materials", get: null, nosort: true }
+    { key: "bp", label: "Blueprint", get: (o) => o.bpName }
   ];
 }
 
@@ -649,12 +683,21 @@ function applyView(extraStatus) {
   rows = rows.filter((o) => {
     if (f.hideFaction && o.isFaction) return false;
     if (f.hideT2 && o.isT2) return false;
-    if (f.hideMeta && o.isMeta) return false;
     if (f.hideCapital && o.isCapital) return false;
     if (f.hideDrugs && o.isDrug) return false;
     if (f.hideRigs && o.isRig) return false;
     if (f.hideShips && o.isShip) return false;
-    if (f.hideDefault && o.isUnpub) return false;
+    if (f.hideEvent && o.isEvent) return false;
+    if (f.hideStructures && o.isStructure) return false;
+    if (f.hideSubsystems && o.isSubsystem) return false;
+    if (f.hideTrig && o.isTrig) return false;
+    if (f.hideAmmo && o.isAmmo) return false;
+    if (f.hideDrones && o.isDrone) return false;
+    if (f.hideT1 && o.isT1) return false;
+    if (f.hideDeployables && o.isDeployables) return false;
+    if (f.hideSov && o.isSov) return false;
+    if (f.hideMisc && o.misc) return false;
+    if (f.hideDefault && (o.isUnpub || o.isMeta)) return false;
     if (f.profitMin != null && !(o.profit >= f.profitMin)) return false;
     if (f.iskMin != null && !(o.iskPerHour >= f.iskMin)) return false;
     if (f.marginMin != null && !(o.margin >= f.marginMin)) return false;
@@ -875,11 +918,7 @@ function persist() {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
       regionId: state.regionId,
       mode: state.mode,
-      me: state.me,
-      runs: state.runs,
       tax: state.tax,
-      minOrders: state.minOrders,
-      minVolume: state.minVolume,
       onlyProfitable: state.onlyProfitable,
       order: state.order || null
     }));
@@ -891,11 +930,7 @@ function restore() {
     const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
     if (REGIONS[s.regionId]) state.regionId = s.regionId;
     if (s.mode === "buy" || s.mode === "sell") state.mode = s.mode;
-    if (Number.isFinite(s.me)) state.me = Math.min(10, Math.max(0, Math.round(s.me)));
-    if (Number.isFinite(s.runs)) state.runs = Math.min(1000, Math.max(1, Math.round(s.runs)));
     if (Number.isFinite(s.tax)) state.tax = Math.min(50, Math.max(0, s.tax));
-    if (Number.isFinite(s.minOrders)) state.minOrders = Math.min(1000, Math.max(1, Math.round(s.minOrders)));
-    if (Number.isFinite(s.minVolume)) state.minVolume = Math.min(1000000, Math.max(1, Math.round(s.minVolume)));
     if (typeof s.onlyProfitable === "boolean") state.onlyProfitable = s.onlyProfitable;
     if (Array.isArray(s.order) && s.order.length) state.order = s.order.filter((k) => typeof k === "string");
   } catch (e) { }
@@ -908,11 +943,7 @@ async function init() {
   regionSel.value = String(state.regionId);
   $("modeSell").setAttribute("aria-pressed", String(state.mode === "sell"));
   $("modeBuy").setAttribute("aria-pressed", String(state.mode === "buy"));
-  meIn.value = String(state.me);
-  runsIn.value = String(state.runs);
   taxIn.value = String(state.tax);
-  ordersIn.value = String(state.minOrders);
-  volumeIn.value = String(state.minVolume);
   onlyProfit.checked = state.onlyProfitable;
   await reload();
 }
@@ -934,24 +965,8 @@ $("modeBuy").addEventListener("click", () => {
   $("modeSell").setAttribute("aria-pressed", "false");
   persist(); state.page = 0; applyView();
 });
-meIn.addEventListener("input", () => {
-  state.me = Math.min(10, Math.max(0, Math.round(num(meIn.value))));
-  persist(); applyView();
-});
-runsIn.addEventListener("input", () => {
-  state.runs = Math.min(1000, Math.max(1, Math.round(num(runsIn.value))));
-  persist(); applyView();
-});
 taxIn.addEventListener("input", () => {
   state.tax = Math.min(50, Math.max(0, num(taxIn.value)));
-  persist(); applyView();
-});
-ordersIn.addEventListener("input", () => {
-  state.minOrders = Math.min(1000, Math.max(1, Math.round(num(ordersIn.value))));
-  persist(); applyView();
-});
-volumeIn.addEventListener("input", () => {
-  state.minVolume = Math.min(1000000, Math.max(1, Math.round(num(volumeIn.value))));
   persist(); applyView();
 });
 onlyProfit.addEventListener("change", () => {
@@ -959,8 +974,7 @@ onlyProfit.addEventListener("change", () => {
   state.page = 0;
   persist(); applyView();
 });
-$("reloadBtn").addEventListener("click", () => { reload(); });
-const HIDE_IDS = ["fHideFaction", "fHideT2", "fHideMeta", "fHideCapital", "fHideDrugs", "fHideRigs", "fHideShips", "fHideDefault"];
+const HIDE_IDS = ["fHideFaction", "fHideT2", "fHideCapital", "fHideDrugs", "fHideRigs", "fHideShips", "fHideEvent", "fHideStructures", "fHideSubsystems", "fHideTrig", "fHideAmmo", "fHideDrones", "fHideT1", "fHideDeployables", "fHideSov", "fHideMisc", "fHideDefault"];
 for (const id of ["fProfitMin", "fIskMin", "fMarginMin", "fSearch"]) {
   $(id).addEventListener("input", () => { state.page = 0; applyView(); });
 }

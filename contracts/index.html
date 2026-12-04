@@ -776,8 +776,8 @@ function renderStats(rows) {
   set("statExchange", "statExchangeSub", "<span class=\"num\">" + fmt0(exchange) + "</span>",
     fmt0(auction) + " auctions",
     "Item exchange contracts in the current view");
-  set("statAsk", "statAskSub", "<span class=\"num\">" + fmt0(ask) + "</span> ISK",
-    "sum of asking prices in view", "Total asking price over the filtered contracts");
+  set("statAsk", "statAskSub", "<span class=\"num\">" + fmt0(ask) + "</span>",
+    "sum of asking prices in view", "Total asking price over the filtered contracts", "good");
   if (best) {
     set("statDeal", "statDealSub", "<span class=\"num\">" + fmtDeal(best.pct) + "</span>",
       (best.o.title || ("Contract #" + best.o.contract_id)),
