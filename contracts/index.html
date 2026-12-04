@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Contracts</title>
-<meta name="description" content="Browse EVE Online public contracts by region, with Jita item valuations from the local EVE data snapshot.">
+<meta name="description" content="Browse EVE Online public item exchange contracts by region, with Jita item valuations from the local EVE data snapshot.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305090e'/%3E%3Cpath d='M7 9h18v14H7zM7 14h18M12 9v14' fill='none' stroke='%237fd4ef' stroke-width='2'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:"Shentox";font-display:swap;font-weight:600;font-style:normal;
@@ -184,9 +184,9 @@ td.title .chev{color:var(--faint);display:inline-block;width:14px;font-family:va
 td.title.empty{color:var(--faint)}
 .badge{display:inline-block;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;padding:2px 7px;border-radius:2px;border:1px solid var(--line-hi);color:var(--dim);white-space:nowrap}
 .badge.item_exchange{color:var(--teal);border-color:rgba(45,212,191,.35);background:rgba(45,212,191,.07)}
-.badge.auction{color:var(--cyan);border-color:rgba(127,212,239,.35);background:rgba(127,212,239,.07)}
 .badge.player-station{color:var(--amber);border-color:rgba(216,167,90,.35);background:rgba(216,167,90,.07);margin-right:6px}
 td.loc{white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis}
+td.region{white-space:nowrap}
 td.loc .arrow{color:var(--faint);margin:0 5px}
 td.date{white-space:nowrap}
 .ratio{display:inline-block;text-align:center;white-space:nowrap;font-family:var(--mono);font-weight:600;padding:2px 8px;border-radius:2px;border:1px solid transparent}
@@ -235,8 +235,8 @@ td.date{white-space:nowrap}
 <div class="wrap">
   <div class="topbar">
     <a class="back" href="../index.html">&#8592; EVE Tools</a>
-    <h1>Contracts — Public Market
-      <span class="sub">Public contracts by region. Click a row to inspect its items and compare them with Jita prices.</span>
+    <h1>Contracts — Item Exchange
+      <span class="sub">Public item exchange contracts by region. Click a row to inspect its items and compare them with Jita prices.</span>
     </h1>
   </div>
 
@@ -252,14 +252,6 @@ td.date{white-space:nowrap}
       <div class="field">
         <label for="regionSel">Region</label>
         <select id="regionSel"><option value="">Loading regions…</option></select>
-      </div>
-      <div class="field">
-        <label for="typeSel">Contract type</label>
-        <select id="typeSel">
-          <option value="">All types</option>
-          <option value="item_exchange">Item exchange</option>
-          <option value="auction">Auction</option>
-        </select>
       </div>
       <div class="field">
         <label>Valuation basis</label>
@@ -294,8 +286,7 @@ td.date{white-space:nowrap}
     <div class="filters">
       <div class="field"><label for="fPriceMin">Price min</label><input type="number" id="fPriceMin" placeholder="min" min="0"></div>
       <div class="field"><label for="fPriceMax">Price max</label><input type="number" id="fPriceMax" placeholder="max" min="0"></div>
-      <div class="field"><label for="fBuyoutMin">Buyout min</label><input type="number" id="fBuyoutMin" placeholder="min" min="0"></div>
-      <div class="field search"><label for="fSearch">Search title / issuer / corp / location</label><input type="text" id="fSearch" placeholder="e.g. Jita, Skill, Raven…"></div>
+      <div class="field search"><label for="fSearch">Search title / issuer / corp / region / location</label><input type="text" id="fSearch" placeholder="e.g. Jita, Skill, Raven…"></div>
       <button type="button" class="btn ghost" id="clearFilters">Clear filters</button>
     </div>
   </section>
@@ -398,12 +389,8 @@ const DATA = "../data/";
 const FORGE = 10000002;
 const ALL_REGIONS = 0;
 const PAGE_SIZE = 100;
-const SETTINGS_KEY = "evetools.contracts.settings.v3";
-const TYPE_LABEL = {
-  item_exchange: "Item exchange",
-  auction: "Auction"
-};
-const ALLOWED_TYPES = new Set(Object.keys(TYPE_LABEL));
+const SETTINGS_KEY = "evetools.contracts.settings.v5";
+const CONTRACT_TYPE = "item_exchange";
 const CAPITAL_GROUPS = new Set([30, 485, 513, 547, 659, 883, 902, 1538]);
 const SHIP_GROUPS = new Set([
   25, 26, 27, 28, 29, 30, 31, 237, 324, 358, 380, 381, 419, 420, 463, 485, 513,
@@ -430,7 +417,7 @@ const BLUEPRINT_GROUPS = new Set([
 ]);
 
 const $ = (id) => document.getElementById(id);
-const regionSel = $("regionSel"), typeSel = $("typeSel"), hideExpired = $("hideExpired");
+const regionSel = $("regionSel"), hideExpired = $("hideExpired");
 const hideCapitals = $("hideCapitals"), hideShips = $("hideShips"), hideAbyssals = $("hideAbyssals");
 const hideWanted = $("hideWanted"), hidePlayerStations = $("hidePlayerStations");
 const statusEl = $("status"), headRow = $("headRow"), bodyRows = $("bodyRows"), pageInfo = $("pageInfo");
@@ -561,7 +548,7 @@ async function loadData() {
   }
   const regions = new Set();
   for (const row of rows) {
-    if (!ALLOWED_TYPES.has(row.type)) continue;
+    if (row.type !== CONTRACT_TYPE) continue;
     const regionId = Number(row.region_id);
     if (!regionId) continue;
     const id = Number(row.contract_id);
@@ -589,9 +576,7 @@ function readFilters() {
     return v === "" ? null : parseFloat(v);
   };
   return {
-    type: typeSel.value,
     priceMin: num("fPriceMin"), priceMax: num("fPriceMax"),
-    buyoutMin: num("fBuyoutMin"),
     q: $("fSearch").value.trim().toLowerCase(),
     hideExpired: hideExpired.checked,
     hideCapitals: hideCapitals.checked,
@@ -623,7 +608,7 @@ function valueContract(c, items) {
       if (p.buy > 0) buyCost += p.buy * it.quantity;
     }
   }
-  const denom = Number(c.type === "auction" && c.buyout > 0 ? c.buyout : c.price);
+  const denom = Number(c.price);
   return {
     sellValue, buyValue, sellCost, buyCost, sellPriced, buyPriced, hasCapital, hasShip, hasAbyssal,
     hasWanted, count: items.length,
@@ -653,15 +638,14 @@ function dealClass(v) {
 function columns() {
   return [
     { key: "title", label: "Title", get: (o) => o.title || "" },
-    { key: "type", label: "Type", get: (o) => TYPE_LABEL[o.type] || o.type },
     { key: "deal", label: "Deal", num: true, get: (o) => { const d = inspected(o); return d ? d.pct : null; }, fmt: fmtDeal },
     { key: "price", label: "Price (ISK)", num: true, get: (o) => o.price, fmt: formatIsk },
     { key: "volume", label: "Volume", num: true, get: (o) => o.volume, fmt: fmt0 },
-    { key: "buyout", label: "Buyout", num: true, get: (o) => o.buyout, fmt: formatIsk },
     { key: "copy", label: "Items", nosort: true, get: () => "" },
     { key: "copyId", label: "ID", nosort: true, get: () => "" },
     { key: "issuer", label: "Issuer", get: (o) => entityName(o.issuer_id) },
     { key: "corp", label: "Corporation", get: (o) => entityName(o.issuer_corporation_id) },
+    { key: "region", label: "Region", get: (o) => regionName(o.regionId) },
     { key: "location", label: "Location", get: (o) => entityName(o.start_location_id) },
     { key: "issued", label: "Issued", get: (o) => shortDate(o.date_issued) },
     { key: "expires", label: "Expires", get: (o) => shortDate(o.date_expired) }
@@ -695,7 +679,6 @@ function moveColumn(from, to, after) {
 function applyView(extraStatus) {
   const f = readFilters();
   let rows = state.offers;
-  if (f.type) rows = rows.filter((o) => o.type === f.type);
   if (f.hideExpired) rows = rows.filter((o) => !(o.expireTime < Date.now()));
   if (f.hideCapitals || f.hideShips || f.hideAbyssals || f.hideWanted || f.hidePlayerStations) rows = rows.filter((o) => {
     if (f.hidePlayerStations && isPlayerStation(o.start_location_id)) return false;
@@ -706,10 +689,9 @@ function applyView(extraStatus) {
   rows = rows.filter((o) => {
     if (f.priceMin != null && !(o.price >= f.priceMin)) return false;
     if (f.priceMax != null && !(o.price <= f.priceMax)) return false;
-    if (f.buyoutMin != null && !(o.buyout >= f.buyoutMin)) return false;
     if (f.q) {
       const hay = [o.title, entityName(o.issuer_id), entityName(o.issuer_corporation_id),
-        entityName(o.start_location_id), entityName(o.end_location_id), o.type].join(" ").toLowerCase();
+        regionName(o.regionId), entityName(o.start_location_id), entityName(o.end_location_id)].join(" ").toLowerCase();
       if (!hay.includes(f.q)) return false;
     }
     return true;
@@ -750,10 +732,8 @@ function applyView(extraStatus) {
 }
 
 function renderStats(rows) {
-  let exchange = 0, auction = 0, ask = 0, best = null;
+  let ask = 0, best = null;
   for (const o of rows) {
-    if (o.type === "item_exchange") exchange++;
-    else if (o.type === "auction") auction++;
     ask += o.price || 0;
     const d = inspected(o);
     if (d && d.pct != null && (!best || d.pct > best.pct)) best = { pct: d.pct, o: o };
@@ -773,8 +753,8 @@ function renderStats(rows) {
   set("statCount", "statCountSub", "<span class=\"num\">" + fmt0(state.offers.length) + "</span>",
     all ? "all regions" : (reg ? (reg.full ? "all pages" : "first page of " + reg.pages) : ""),
     all ? "Contracts loaded across all regions" : "Contracts loaded for this region");
-  set("statExchange", "statExchangeSub", "<span class=\"num\">" + fmt0(exchange) + "</span>",
-    fmt0(auction) + " auctions",
+  set("statExchange", "statExchangeSub", "<span class=\"num\">" + fmt0(rows.length) + "</span>",
+    "in current view",
     "Item exchange contracts in the current view");
   set("statAsk", "statAskSub", "<span class=\"num\">" + fmt0(ask) + "</span>",
     "sum of asking prices in view", "Total asking price over the filtered contracts", "good");
@@ -802,7 +782,7 @@ function renderHead() {
     if (!k) return;
     th.addEventListener("click", () => {
       if (state.sortKey === k) state.sortDir *= -1;
-      else { state.sortKey = k; state.sortDir = (k === "title" || k === "issuer" || k === "corp" || k === "location" || k === "type") ? 1 : -1; }
+      else { state.sortKey = k; state.sortDir = (k === "title" || k === "issuer" || k === "corp" || k === "region" || k === "location") ? 1 : -1; }
       state.page = 0;
       applyView();
     });
@@ -891,8 +871,8 @@ function renderPage() {
       } else if (c.key === "copyId") {
         html += "<td><button type=\"button\" class=\"btn ghost copy-id\" data-id=\"" + o.contract_id +
           "\" title=\"Copy contract ID\" aria-label=\"Copy ID for contract " + o.contract_id + "\">Copy ID</button></td>";
-      } else if (c.key === "type") {
-        html += "<td><span class=\"badge " + esc(o.type) + "\">" + esc(TYPE_LABEL[o.type] || o.type) + "</span></td>";
+      } else if (c.key === "region") {
+        html += "<td class=\"region\">" + esc(v || "—") + "</td>";
       } else if (c.key === "location") {
         const badge = isPlayerStation(o.start_location_id)
           ? "<span class=\"badge player-station\" title=\"Player-owned structure\">Player station</span>" : "";
@@ -1004,7 +984,8 @@ function restore() {
     if (typeof s.hideWanted === "boolean") hideWanted.checked = s.hideWanted;
     if (typeof s.hidePlayerStations === "boolean") hidePlayerStations.checked = s.hidePlayerStations;
     if (Array.isArray(s.order) && s.order.length) {
-      state.order = s.order.filter((k) => typeof k === "string");
+      const valid = new Set(["title", "deal", "price", "volume", "copy", "copyId", "issuer", "corp", "region", "location", "issued", "expires"]);
+      state.order = s.order.filter((k) => valid.has(k));
       if (!state.order.includes("copyId")) {
         const i = state.order.indexOf("copy");
         if (i >= 0) state.order.splice(i + 1, 0, "copyId");
@@ -1044,7 +1025,6 @@ regionSel.addEventListener("change", () => {
   persist();
   reload();
 });
-typeSel.addEventListener("change", () => { state.page = 0; applyView(); });
 $("modeSell").addEventListener("click", () => {
   state.mode = "sell";
   $("modeSell").setAttribute("aria-pressed", "true");
@@ -1067,12 +1047,11 @@ hideShips.addEventListener("change", () => { persist(); state.page = 0; applyVie
 hideAbyssals.addEventListener("change", () => { persist(); state.page = 0; applyView(); });
 hideWanted.addEventListener("change", () => { persist(); state.page = 0; applyView(); });
 hidePlayerStations.addEventListener("change", () => { persist(); state.page = 0; applyView(); });
-for (const id of ["fPriceMin", "fPriceMax", "fBuyoutMin", "fSearch"]) {
+for (const id of ["fPriceMin", "fPriceMax", "fSearch"]) {
   $(id).addEventListener("input", () => { state.page = 0; applyView(); });
 }
 $("clearFilters").addEventListener("click", () => {
-  for (const id of ["fPriceMin", "fPriceMax", "fBuyoutMin", "fSearch"]) $(id).value = "";
-  typeSel.value = "";
+  for (const id of ["fPriceMin", "fPriceMax", "fSearch"]) $(id).value = "";
   state.page = 0;
   applyView();
 });
