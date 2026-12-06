@@ -178,7 +178,6 @@ thead th.drop-after{box-shadow:inset -2px 0 0 var(--cyan)}
 tbody td{padding:6px 10px;border-bottom:1px solid #141e29;vertical-align:middle}
 tbody tr:nth-child(even){background:rgba(255,255,255,.012)}
 tbody tr:hover{background:var(--cyan-dim)}
-tbody tr.detail:hover{background:none}
 td.item{white-space:nowrap}
 td.item a{color:var(--text);text-decoration:none}
 td.item a:hover{color:var(--cyan);text-decoration:underline}
@@ -186,25 +185,16 @@ td .icon{width:32px;height:32px;border-radius:2px;background:#04070c;border:1px 
 .pill{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:2px;
   padding:2px 7px 2px 3px;margin:1px 3px 1px 0;font-size:11.5px;background:rgba(4,8,12,.55);white-space:nowrap}
 .pill img{width:16px;height:16px;border-radius:2px}
-.toggle{background:none;border:0;color:var(--text);cursor:pointer;font-size:12.5px;padding:0;text-align:left;font-family:var(--sans)}
-.toggle:hover{color:var(--cyan)}
-.toggle strong{font-weight:600}
 .muted{color:var(--dim)}
 .small{font-size:11.5px}
 .text-profit{color:var(--green)}
 .text-loss{color:var(--red)}
 .text-tax{color:var(--gold)}
 .approx{color:var(--faint);text-decoration:none;margin-right:2px}
-.margin{display:flex;align-items:center;gap:7px}
-.margin .num{font-family:var(--mono)}
-.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:8px 2px}
-@media (max-width:900px){.detail-grid{grid-template-columns:minmax(0,1fr)}}
-.detail-grid h3{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--dim);margin:8px 0 4px;font-family:var(--head)}
-.detail-grid h3:first-child{margin-top:0}
-.detail-grid table{min-width:0;font-size:11.5px}
-.detail-grid th{position:static;font-size:9.5px;padding:5px 6px}
-.detail-grid td{padding:3px 6px}
-tr.line-strong td{font-weight:600;color:var(--text)}
+.ratio{display:inline-block;text-align:center;white-space:nowrap;font-family:var(--mono);font-weight:600;padding:2px 8px;border-radius:2px;border:1px solid transparent}
+.ratio.good{color:var(--green);border-color:rgba(143,214,168,.35);background:rgba(143,214,168,.07)}
+.ratio.ok{color:var(--amber);border-color:rgba(216,167,90,.35);background:rgba(216,167,90,.07)}
+.ratio.bad{color:var(--red);border-color:rgba(224,106,106,.30);background:rgba(224,106,106,.06)}
 .warn{color:var(--amber)}
 .pager{display:flex;align-items:center;gap:12px;margin:12px 2px;font-size:12px;color:var(--dim);flex-wrap:wrap}
 .pager b{color:var(--text)}
@@ -464,7 +454,6 @@ const state = {
   sortDir: -1,
   order: null,
   page: 0,
-  open: null,
   pricesAt: "",
 };
 
@@ -754,12 +743,12 @@ function columns() {
     const cols = [
       { key: "product", label: "Product", get: (r) => r.outputName },
       { key: "inputs", label: "Inputs", get: null },
+      { key: "profit", label: "Daily / planet (×18)", num: true, get: rowProfit, fmt: formatIsk },
       { key: "inputCost", label: "Input cost", num: true, get: (r) => r.totalInputCost, fmt: fmt0 },
       { key: "sell", label: "Sell (ea)", num: true, get: (r) => r.outputSellMin, fmt: fmt0 },
       { key: "buy", label: "Buy (ea)", num: true, get: (r) => r.outputBuyMax, fmt: fmt0 },
       { key: "cycle", label: "Profit / cycle", num: true, get: (r) => (isBuy() ? r.profitPerCycleBuy : r.profitPerCycleSell), fmt: formatIsk },
       { key: "factory", label: "Daily / factory", num: true, get: (r) => (isBuy() ? r.dailyProfitBuyPerFactory : r.dailyProfitPerFactory), fmt: formatIsk },
-      { key: "profit", label: "Daily / planet (×18)", num: true, get: rowProfit, fmt: formatIsk },
     ];
     if (tax) cols.push({ key: "dailytax", label: "Daily tax", num: true, get: rowTaxTotal, fmt: formatIsk });
     cols.push({ key: "margin", label: "Margin", num: true, get: rowMargin });
@@ -771,10 +760,10 @@ function columns() {
     { key: "split", label: "Factory split (18)", get: null },
     { key: "p2", label: "P2 intermediates", get: null },
     { key: "inputs", label: label + " inputs (daily)", get: null },
+    { key: "profit", label: "Daily profit", num: true, get: rowProfit, fmt: formatIsk },
     { key: "output", label: "Daily output", num: true, get: (r) => r.outputQtyPerDay, fmt: fmt0 },
     { key: "inputCost", label: "Daily " + label + " cost", num: true, get: (r) => r.totalDailyInputCost, fmt: fmt0 },
     { key: "revenue", label: "Daily revenue", num: true, get: rowRevenue, fmt: formatIsk },
-    { key: "profit", label: "Daily profit", num: true, get: rowProfit, fmt: formatIsk },
   ];
   if (tax) cols.push({ key: "dailytax", label: "Tax", num: true, get: rowTaxTotal, fmt: formatIsk });
   cols.push({ key: "margin", label: "Margin", num: true, get: rowMargin });
@@ -811,7 +800,9 @@ function icon(typeId, size) {
     encodeURIComponent(typeId) + '/icon?size=' + s + '">';
 }
 function marginCell(pct) {
-  return '<span class="margin"><span class="num">' + (pct == null || !isFinite(pct) ? "—" : pct.toFixed(1) + "%") + "</span></span>";
+  if (pct == null || !isFinite(pct)) return '<span class="ratio bad">—</span>';
+  const cls = pct >= 10 ? "good" : pct >= 0 ? "ok" : "bad";
+  return '<span class="ratio ' + cls + '">' + pct.toFixed(1) + "%</span>";
 }
 function warnCell(r) {
   return r.pricesAvailable ? "" : '<div class="small warn">⚠ Missing price data</div>';
@@ -865,7 +856,6 @@ function pricesForRegion(s, regionId) {
 
 async function reload() {
   bodyRows.innerHTML = "";
-  state.open = null;
   try {
     const s = await loadStatic();
     buildRegions(s);
@@ -1005,85 +995,6 @@ function renderHead() {
   });
 }
 
-function stepDetail(r, span) {
-  const inTier = state.tier === "p1_to_p2" ? "P1" : state.tier === "p2_to_p3" ? "P2" : "P3";
-  const outTier = state.tier === "p1_to_p2" ? "P2" : state.tier === "p2_to_p3" ? "P3" : "P4";
-  let h = '<tr class="detail"><td colspan="' + span + '"><div class="detail-grid"><div><h3>Input breakdown</h3><table><thead><tr><th scope="col">Material</th><th scope="col" class="num">Qty</th><th scope="col" class="num">Unit price</th><th scope="col" class="num">Total</th></tr></thead><tbody>';
-  for (const inp of r.inputs) {
-    h += "<tr><td>" + (inp.hasPrice ? "" : "⚠ ") + approx(inp.priceSource) + esc(inp.name) + '</td><td class="num">×' + inp.qty + '</td><td class="num">' +
-      (inp.hasPrice ? isk(inp.unitCost) : "—") + '</td><td class="num">' + (inp.hasPrice ? isk(inp.totalCost) : "—") + "</td></tr>";
-  }
-  h += '<tr class="line-strong"><td colspan="3">Total input cost</td><td class="num">' + isk(r.totalInputCost) + "</td></tr></tbody></table></div><div><h3>Profitability</h3><table><tbody>";
-  const line = (label, value, cls, strong) => '<tr' + (strong ? ' class="line-strong"' : "") + '><th scope="row">' + esc(label) + '</th><td class="num ' + (cls || "") + '">' + value + "</td></tr>";
-  h += line("Output qty per cycle", r.outputQty);
-  h += line("Output value (sell)", isk(r.outputSellValue));
-  h += line("Output value (buy)", isk(r.outputBuyValue));
-  h += line("Cycles per day", r.cyclesPerDay.toFixed(1));
-  h += line("Profit / cycle (sell)", isk(r.profitPerCycleSell), tone(r.profitPerCycleSell), true);
-  h += line("Profit / cycle (buy)", isk(r.profitPerCycleBuy), tone(r.profitPerCycleBuy), true);
-  h += line("Daily / factory (sell)", isk(r.dailyProfitPerFactory), tone(r.dailyProfitPerFactory), true);
-  h += line("Daily / factory (buy)", isk(r.dailyProfitBuyPerFactory), tone(r.dailyProfitBuyPerFactory), true);
-  h += line("Daily input cost / planet (×" + r.factorySlots + ")", isk(r.dailyInputCostPlanet));
-  h += line("Daily output value / planet (sell)", isk(r.dailyOutputSellPlanet));
-  h += line("Daily profit / planet (sell)", isk(r.dailyProfitSellPlanet), tone(r.dailyProfitSellPlanet), true);
-  h += line("Daily profit / planet (buy)", isk(r.dailyProfitBuyPlanet), tone(r.dailyProfitBuyPlanet), true);
-  if (state.tax > 0) {
-    h += line("Daily import tax (" + inTier + ", " + state.tax + "%)", isk(r.dailyImportTax), "text-tax");
-    h += line("Daily export tax (sell, " + outTier + ", " + state.tax + "%)", isk(r.dailyExportTax), "text-tax");
-    h += line("Daily export tax (buy, " + outTier + ", " + state.tax + "%)", isk(r.dailyExportTaxBuy), "text-tax");
-    h += line("Total daily tax (sell)", isk(r.dailyTaxTotal), "text-tax");
-    h += line("Total daily tax (buy)", isk(r.dailyTaxTotalBuy), "text-tax");
-    h += line("Net daily profit / planet (sell)", isk(r.dailyProfitAfterTax), tone(r.dailyProfitAfterTax), true);
-    h += line("Net daily profit / planet (buy)", isk(r.dailyProfitAfterTaxBuy), tone(r.dailyProfitAfterTaxBuy), true);
-  }
-  return h + "</tbody></table></div></div></td></tr>";
-}
-
-function chainDetail(r, span) {
-  const label = r.kind === "p0" ? "P0" : "P1";
-  let h = '<tr class="detail"><td colspan="' + span + '"><div class="detail-grid"><div><h3>' + label + ' daily import</h3><table><thead><tr><th scope="col">Material</th><th scope="col" class="num">Qty / day</th><th scope="col" class="num">Unit price</th><th scope="col" class="num">Daily cost</th></tr></thead><tbody>';
-  for (const inp of r.dailyInputs) {
-    h += "<tr><td>" + (inp.hasPrice ? "" : "⚠ ") + approx(inp.priceSource) + esc(inp.name) + '</td><td class="num">' + numFmt.format(Math.round(inp.dailyQty)) +
-      '</td><td class="num">' + (inp.hasPrice ? isk(inp.unitCost) : "—") + '</td><td class="num">' + (inp.hasPrice ? isk(inp.dailyCost) : "—") + "</td></tr>";
-  }
-  h += '<tr class="line-strong"><td colspan="3">Total daily ' + label + ' cost</td><td class="num">' + isk(r.totalDailyInputCost) + "</td></tr></tbody></table>";
-  h += "<h3>P2 production</h3><table><thead><tr><th scope=\"col\">Material</th><th scope=\"col\" class=\"num\">Factories</th><th scope=\"col\" class=\"num\">Produced / day</th><th scope=\"col\" class=\"num\">Consumed / day</th></tr></thead><tbody>";
-  for (const p2 of r.p2Inputs) {
-    h += "<tr><td>" + esc(p2.name) + '</td><td class="num">' + p2.factories + '</td><td class="num">' + numFmt.format(Math.round(p2.dailyProduced)) +
-      '</td><td class="num">' + numFmt.format(Math.round(p2.dailyConsumed)) + "</td></tr>";
-  }
-  h += "</tbody></table>";
-  if (r.kind === "p0") {
-    h += "<h3>P1 intermediates (made on planet)</h3><table><thead><tr><th scope=\"col\">Material</th><th scope=\"col\" class=\"num\">BIF</th><th scope=\"col\" class=\"num\">Qty / day</th></tr></thead><tbody>";
-    for (const p1 of r.p1Intermediates || []) {
-      h += "<tr><td>" + esc(p1.name) + '</td><td class="num">' + p1.bifCount + '</td><td class="num">' + numFmt.format(Math.round(p1.dailyQty)) + "</td></tr>";
-    }
-    h += "</tbody></table>";
-  }
-  h += '</div><div><h3>Profitability</h3><table><tbody>';
-  const line = (label2, value, cls, strong) => '<tr' + (strong ? ' class="line-strong"' : "") + '><th scope="row">' + esc(label2) + '</th><td class="num ' + (cls || "") + '">' + value + "</td></tr>";
-  h += line("P3 sell price (min)", r.sellMin == null ? "—" : isk(r.sellMin) + " ea");
-  h += line("P3 buy price (max)", r.buyMax == null ? "—" : isk(r.buyMax) + " ea");
-  h += line("Daily P3 revenue (sell)", isk(r.dailySellValue));
-  h += line("Daily P3 revenue (buy)", isk(r.dailyBuyValue));
-  h += line("Daily profit (sell)", isk(r.dailyProfitSell), tone(r.dailyProfitSell), true);
-  h += line("Daily profit (buy)", isk(r.dailyProfitBuy), tone(r.dailyProfitBuy), true);
-  if (state.tax > 0) {
-    h += line("Daily import value (" + label + ")", isk(r.dailyImportValue));
-    h += line("Daily export value (P3, sell)", isk(r.dailyExportValue));
-    h += line("Daily export value (P3, buy)", isk(r.dailyBuyValue));
-    h += line("Daily import tax (" + state.tax + "%)", isk(r.dailyImportTax), "text-tax");
-    h += line("Daily export tax (sell, " + state.tax + "%)", isk(r.dailyExportTax), "text-tax");
-    h += line("Daily export tax (buy, " + state.tax + "%)", isk(r.dailyExportTaxBuy), "text-tax");
-    h += line("Net daily profit (sell)", isk(r.dailyProfitAfterTax), tone(r.dailyProfitAfterTax), true);
-    h += line("Net daily profit (buy)", isk(r.dailyProfitAfterTaxBuy), tone(r.dailyProfitAfterTaxBuy), true);
-  }
-  h += line("P3 factories", r.factorySplit.p3);
-  r.p2Inputs.forEach((p2, n) => { h += line("P2-" + "ABCDEFG"[n] + " factories: " + p2.name, p2.factories); });
-  if (r.kind === "p0") h += line("P0→P1 factories (BIF)", r.factorySplit.bifTotal);
-  return h + "</tbody></table></div></div></td></tr>";
-}
-
 function renderPage() {
   const rows = state.filtered;
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
@@ -1093,16 +1004,13 @@ function renderPage() {
   const chain = isChain(state.tier);
   let html = "";
   for (const r of slice) {
-    const key = r.outputTypeId;
-    const open = state.open === key;
     html += "<tr>";
     for (const c of cols) {
       if (c.key === "product") {
         const sub = chain
           ? warnCell(r)
           : '<div class="muted small">×' + r.outputQty + " per cycle · " + cycleLabel(r.cycleTime) + "</div>" + warnCell(r);
-        html += '<td class="item">' + icon(r.outputTypeId, 32) +
-          '<button type="button" class="toggle" data-open="' + key + '" aria-expanded="' + open + '">' + (open ? "▾" : "▸") + " <strong>" + esc(r.outputName) + "</strong></button>" + sub + "</td>";
+        html += '<td class="item">' + icon(r.outputTypeId, 32) + "<strong>" + esc(r.outputName) + "</strong>" + sub + "</td>";
       } else if (c.key === "inputs") {
         const list = chain ? r.dailyInputs : r.inputs;
         html += "<td>" + list.map((x) =>
@@ -1128,16 +1036,8 @@ function renderPage() {
       }
     }
     html += "</tr>";
-    if (open) html += chain ? chainDetail(r, cols.length) : stepDetail(r, cols.length);
   }
   bodyRows.innerHTML = html || '<tr><td colspan="' + cols.length + '" style="text-align:center;color:var(--dim);padding:24px">No products match the current filters.</td></tr>';
-  bodyRows.querySelectorAll("[data-open]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const k = Number(btn.getAttribute("data-open"));
-      state.open = state.open === k ? null : k;
-      renderPage();
-    });
-  });
   pageInfo.innerHTML = rows.length
     ? "Page <b>" + (state.page + 1) + "</b> of <b>" + pages + "</b> · rows " + numFmt.format(start + 1) + "–" + numFmt.format(Math.min(start + PAGE_SIZE, rows.length)) + " of <b>" + numFmt.format(rows.length) + "</b>"
     : "No rows";
