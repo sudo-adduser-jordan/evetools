@@ -217,80 +217,86 @@ tasks:
       - |-
         set -eu
         cd '{{.ROOT_DIR}}'
-        DUCKDB='{{.DUCKDB}}' DATA_DIR='{{.DATA_DIR}}' python3 - <<'PY'
-        import datetime, glob, json, os, subprocess
-        data_dir = os.environ.get('DATA_DIR', 'data')
-        duckdb = os.environ.get('DUCKDB', 'duckdb')
-        groups = {
-          'types.parquet': 'sde',
-          'market.parquet': 'market',
-          'prices.parquet': 'market',
-          'contracts.parquet': 'contracts',
-          'contract_items.parquet': 'contracts',
-          'contract_bids.parquet': 'contracts',
-          'contract_dynamic_items.parquet': 'contracts',
-          'contract_dynamic_items_dogma_attributes.parquet': 'contracts',
-          'contract_dynamic_items_dogma_effects.parquet': 'contracts',
-          'names.parquet': 'derived',
-          'system_security.parquet': 'derived',
-          'industry_builds.parquet': 'derived',
-          'lp_offers.parquet': 'derived',
-          'lp_stores.parquet': 'derived',
+        duckdb='{{.DUCKDB}}'
+        data_dir='{{.DATA_DIR}}'
+        export LC_ALL=C
+        out="$data_dir/manifest.json"
+        tmp="$out.tmp"
+
+        json_str() {
+          local value=${1//\\/\\\\}
+          value=${value//\"/\\\"}
+          printf '%s' "$value"
         }
-        def query_one(sql):
-          try:
-            out = subprocess.check_output(
-              [duckdb, '-no-agent', '-noheader', '-list', '-c', sql],
-              text=True, stderr=subprocess.DEVNULL).strip()
-            return out if out not in ('', 'NULL') else None
-          except Exception:
-            return None
-        files = []
-        for path in sorted(glob.glob(os.path.join(data_dir, '*.parquet'))):
-          name = os.path.basename(path)
-          try:
-            rows = query_one(f"SELECT count(*) FROM read_parquet('{path}')")
-            rows = int(rows) if rows is not None else None
-          except Exception:
-            rows = None
-          try:
-            mtime = datetime.datetime.fromtimestamp(
-              os.path.getmtime(path), tz=datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
-          except Exception:
-            mtime = None
-          try:
-            nbytes = os.path.getsize(path)
-          except Exception:
-            nbytes = None
-          files.append({'name': name, 'group': groups.get(name, 'other'),
-                        'rows': rows, 'bytes': nbytes, 'mtime': mtime})
-        by_name = {f['name']: f for f in files}
-        def qmax(parquet, expr):
-          if parquet not in by_name:
-            return None
-          return query_one(f"SELECT {expr} FROM read_parquet('{os.path.join(data_dir, parquet)}')")
-        freshness = {
-          'market_max_modified': qmax('market.parquet', 'max(http_last_modified)'),
-          'prices_as_of': qmax('prices.parquet', 'max(as_of)'),
-          'contracts_min_issued': qmax('contracts.parquet', 'min(date_issued)'),
-          'contracts_max_issued': qmax('contracts.parquet', 'max(date_issued)'),
-          'contracts_max_modified': qmax('contracts.parquet', 'max(http_last_modified)'),
+
+        query_one() {
+          local value
+          value=$("$duckdb" -no-agent -noheader -list -c "$1" 2>/dev/null || true)
+          case "$value" in
+            ''|NULL) printf '' ;;
+            *) printf '%s' "$value" ;;
+          esac
         }
-        manifest = {
-          'generated_at': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
-          'sources': {
-            'sde': {'label': 'EVE SDE', 'url': 'https://developers.eveonline.com/static-data/eve-online-static-data-latest-jsonl.zip', 'task': 'task sde', 'schedule': '17 0,6,12,18 * * *'},
-            'market': {'label': 'EVE Ref market orders', 'url': 'https://data.everef.net/market-orders/market-orders-latest.v3.csv.bz2', 'task': 'task market + task prices', 'schedule': '*/30 * * * *'},
-            'contracts': {'label': 'EVE Ref public contracts', 'url': 'https://data.everef.net/public-contracts/public-contracts-latest.v2.tar.bz2', 'task': 'task contracts', 'schedule': '*/30 * * * *'},
-          },
-          'files': files,
-          'freshness': freshness,
+
+        group_for() {
+          case "$1" in
+            types.parquet) printf 'sde' ;;
+            market.parquet|prices.parquet) printf 'market' ;;
+            contracts.parquet|contract_items.parquet|contract_bids.parquet|contract_dynamic_items.parquet|contract_dynamic_items_dogma_attributes.parquet|contract_dynamic_items_dogma_effects.parquet) printf 'contracts' ;;
+            names.parquet|system_security.parquet|industry_builds.parquet|lp_offers.parquet|lp_stores.parquet) printf 'derived' ;;
+            *) printf 'other' ;;
+          esac
         }
-        with open(os.path.join(data_dir, 'manifest.json'), 'w') as fh:
-          json.dump(manifest, fh, indent=2)
-          fh.write('\n')
-        print(f"manifest {os.path.join(data_dir, 'manifest.json')} {len(files)} files")
-        PY
+
+        fresh() {
+          local key=$1 file=$2 expr=$3 value=''
+          if [ -f "$data_dir/$file" ]; then
+            value=$(query_one "SELECT $expr FROM read_parquet('$data_dir/$file')")
+          fi
+          if [ "$first_fresh" -eq 0 ]; then printf ',\n'; fi
+          first_fresh=0
+          if [ -n "$value" ]; then
+            printf '    "%s": "%s"' "$key" "$(json_str "$value")"
+          else
+            printf '    "%s": null' "$key"
+          fi
+        }
+
+        file_count=0
+        {
+          printf '{\n'
+          printf '  "generated_at": "%s",\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          printf '  "sources": {\n'
+          printf '    "sde": {\n      "label": "EVE SDE",\n      "url": "https://developers.eveonline.com/static-data/eve-online-static-data-latest-jsonl.zip",\n      "task": "task sde",\n      "schedule": "17 0,6,12,18 * * *"\n    },\n'
+          printf '    "market": {\n      "label": "EVE Ref market orders",\n      "url": "https://data.everef.net/market-orders/market-orders-latest.v3.csv.bz2",\n      "task": "task market + task prices",\n      "schedule": "*/30 * * * *"\n    },\n'
+          printf '    "contracts": {\n      "label": "EVE Ref public contracts",\n      "url": "https://data.everef.net/public-contracts/public-contracts-latest.v2.tar.bz2",\n      "task": "task contracts",\n      "schedule": "*/30 * * * *"\n    }\n  },\n'
+          printf '  "files": ['
+          first_file=1
+          for path in "$data_dir"/*.parquet; do
+            [ -f "$path" ] || continue
+            name=${path##*/}
+            rows=$(query_one "SELECT count(*) FROM read_parquet('$data_dir/$name')")
+            bytes=$(wc -c < "$path" | tr -d '[:space:]')
+            mtime=$(date -u -r "$path" +%Y-%m-%dT%H:%M:%SZ)
+            if [ "$first_file" -eq 0 ]; then printf ','; fi
+            first_file=0
+            printf '\n    {\n      "name": "%s",\n      "group": "%s",\n' "$(json_str "$name")" "$(group_for "$name")"
+            if [ -n "$rows" ]; then printf '      "rows": %s,\n' "$rows"; else printf '      "rows": null,\n'; fi
+            printf '      "bytes": %s,\n      "mtime": "%s"\n    }' "$bytes" "$mtime"
+            file_count=$((file_count + 1))
+          done
+          if [ "$first_file" -eq 0 ]; then printf '\n  ],\n'; else printf '],\n'; fi
+          printf '  "freshness": {\n'
+          first_fresh=1
+          fresh market_max_modified market.parquet 'max(http_last_modified)'
+          fresh prices_as_of prices.parquet 'max(as_of)'
+          fresh contracts_min_issued contracts.parquet 'min(date_issued)'
+          fresh contracts_max_issued contracts.parquet 'max(date_issued)'
+          fresh contracts_max_modified contracts.parquet 'max(http_last_modified)'
+          printf '\n  }\n}\n'
+        } > "$tmp"
+        mv "$tmp" "$out"
+        printf '\033[1;34mmanifest\033[0m %s %s files\n' "$out" "$file_count"
         printf '\033[1;32mmanifest\033[0m %s\n' 'done'
 
   update:
