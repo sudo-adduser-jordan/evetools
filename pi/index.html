@@ -140,6 +140,7 @@ h1 .sub{display:block;font-size:12px;color:var(--dim);font-weight:400;margin-top
 .seg button+button{border-left:1px solid #33475a}
 .seg button:hover{color:var(--text)}
 .seg button[aria-pressed="true"]{background:var(--cyan-dim);color:var(--cyan);font-weight:600;box-shadow:inset 0 2px 0 var(--cyan)}
+.seg button:focus-visible{outline:2px solid var(--cyan);outline-offset:-2px}
 .badge{display:inline-block;padding:3px 9px;border-radius:2px;border:1px solid var(--line-hi);
   background:var(--cyan-dim);color:var(--cyan);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;
   font-family:var(--head);align-self:flex-end}
@@ -389,6 +390,7 @@ function syncTierButtons() {
     const active = b.getAttribute("data-tier") === state.tier;
     b.setAttribute("aria-pressed", String(active));
     b.setAttribute("aria-selected", String(active));
+    b.tabIndex = active ? 0 : -1;
   });
 }
 
@@ -1163,6 +1165,18 @@ tierSeg.querySelectorAll("button[data-tier]").forEach((b) => {
     state.sortKey = state.tier === "extraction" ? "sell" : "profit"; state.sortDir = -1;
     syncTierButtons(); persist(); reload();
   });
+});
+tierSeg.addEventListener("keydown", (e) => {
+  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+  const tabs = [...tierSeg.querySelectorAll("button[data-tier]")];
+  const i = tabs.indexOf(document.activeElement);
+  if (i === -1) return;
+  e.preventDefault();
+  const next = e.key === "Home" ? tabs[0]
+    : e.key === "End" ? tabs[tabs.length - 1]
+    : tabs[(i + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+  next.focus();
+  next.click();
 });
 regionSel.addEventListener("change", () => { state.regionId = Number(regionSel.value); persist(); reload(); });
 function setMode(mode) {
