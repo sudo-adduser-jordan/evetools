@@ -265,8 +265,6 @@ tr.line-strong td{font-weight:600;color:var(--text)}
 
   <section class="panel">
     <div class="filters">
-      <div class="field"><label for="fProfitMin">Min daily profit</label><input type="number" id="fProfitMin" placeholder="min"></div>
-      <div class="field"><label for="fMarginMin">Min margin %</label><input type="number" id="fMarginMin" placeholder="min"></div>
       <div class="field search"><label for="fSearch">Search product / input</label><input type="text" id="fSearch" placeholder="e.g. Robotics, Nanites…"></div>
       <button type="button" class="btn ghost" id="clearFilters">Clear filters</button>
     </div>
@@ -864,22 +862,13 @@ async function reload() {
 }
 
 function readFilters() {
-  const num = (id) => {
-    const v = $(id).value.trim();
-    return v === "" ? null : parseFloat(v);
-  };
-  return { profitMin: num("fProfitMin"), marginMin: num("fMarginMin"), q: $("fSearch").value.trim().toLowerCase() };
+  return { q: $("fSearch").value.trim().toLowerCase() };
 }
 
 function applyView() {
   const f = readFilters();
-  const chain = isChain(state.tier);
   let rows = state.rows.slice();
   rows = rows.filter((r) => {
-    const profit = chain ? r.dailyProfitSell : r.dailyProfitSellPlanet;
-    const m = r.marginSell;
-    if (f.profitMin != null && !(profit >= f.profitMin)) return false;
-    if (f.marginMin != null && !(m != null && m >= f.marginMin)) return false;
     if (f.q) {
       const hay = (r.outputName + " " + r.dailyInputs?.map((x) => x.name).join(" ") + " " +
         (r.inputs || []).map((x) => x.name).join(" ") + " " + (r.p2Inputs || []).map((x) => x.name).join(" ")).toLowerCase();
@@ -1127,7 +1116,7 @@ function persist() {
     localStorage.setItem("evetools.pi", JSON.stringify({
       tier: state.tier, regionId: state.regionId, tax: taxIn.value,
       order: state.order || null,
-      profitMin: $("fProfitMin").value, marginMin: $("fMarginMin").value, q: $("fSearch").value,
+      q: $("fSearch").value,
     }));
   } catch (e) { /* private mode */ }
 }
@@ -1138,8 +1127,6 @@ function restore() {
     if (s.regionId) state.regionId = Number(s.regionId);
     if (s.tax != null) taxIn.value = s.tax;
     if (Array.isArray(s.order) && s.order.length) state.order = s.order.filter((k) => typeof k === "string");
-    if (s.profitMin != null) $("fProfitMin").value = s.profitMin;
-    if (s.marginMin != null) $("fMarginMin").value = s.marginMin;
     if (s.q != null) $("fSearch").value = s.q;
   } catch (e) { /* ignore */ }
 }
@@ -1178,11 +1165,9 @@ taxIn.addEventListener("input", () => {
   clearTimeout(taxTimer);
   taxTimer = setTimeout(() => { syncTax(); persist(); reload(); }, 400);
 });
-for (const id of ["fProfitMin", "fMarginMin", "fSearch"]) {
-  $(id).addEventListener("input", () => { state.page = 0; persist(); applyView(); });
-}
+$("fSearch").addEventListener("input", () => { state.page = 0; persist(); applyView(); });
 $("clearFilters").addEventListener("click", () => {
-  for (const id of ["fProfitMin", "fMarginMin", "fSearch"]) $(id).value = "";
+  $("fSearch").value = "";
   state.page = 0; applyView();
 });
 $("prevPage").addEventListener("click", () => { if (state.page > 0) { state.page--; renderPage(); } });
