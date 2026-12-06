@@ -1072,7 +1072,7 @@ function renderPage() {
       } else if (c.key === "inputs") {
         const list = chain ? r.dailyInputs : r.inputs;
         html += "<td>" + list.map((x) =>
-          pill(x.typeId, (x.hasPrice ? "" : "⚠ ") + approx(x.priceSource) + esc(x.name) + " ×" + (chain ? fmt0(x.dailyQty) + "/day" : x.qty))
+          pill(x.typeId, (x.hasPrice ? "" : "⚠ ") + approx(x.priceSource) + esc(x.name))
         ).join("") + "</td>";
       } else if (c.key === "split") {
         let s = '<span class="pill">' + r.factorySplit.p3 + "× P3</span>";
@@ -1080,7 +1080,7 @@ function renderPage() {
         if (r.kind === "p0") s += '<span class="pill">' + r.factorySplit.bifTotal + "× BIF</span>";
         html += '<td class="small">' + s + "</td>";
       } else if (c.key === "p2") {
-        html += "<td>" + r.p2Inputs.map((p2) => pill(p2.typeId, esc(p2.name) + " ×" + p2.factories + " factories")).join("") + "</td>";
+        html += "<td>" + r.p2Inputs.map((p2) => pill(p2.typeId, esc(p2.name))).join("") + "</td>";
       } else if (c.key === "refines") {
         html += "<td>" + pill(r.p1TypeId, (r.p1Sell == null && r.p1Buy == null ? "⚠ " : "") + approx(r.p1Source) + esc(r.p1Name)) + "</td>";
       } else if (c.key === "margin") {
