@@ -260,7 +260,6 @@ td .icon{width:32px;height:32px;border-radius:2px;background:#04070c;border:1px 
       <span class="badge" id="taxBadge" hidden>0.0% tax applied</span>
     </div>
   </section>
-  <section class="panel small" id="tierInfo" hidden></section>
 
   <section class="panel">
     <div class="filters">
@@ -374,7 +373,7 @@ const CYCLE_P1_P2 = 3600, CYCLE_P2_P3 = 5400, CYCLE_P3_P4 = 18000, CYCLE_P0_P1 =
 const $ = (id) => document.getElementById(id);
 const regionSel = $("regionSel"), taxIn = $("taxIn"), taxBadge = $("taxBadge");
 const tierSeg = $("tierSeg");
-const tierInfo = $("tierInfo"), statusEl = $("status"), headRow = $("headRow"), bodyRows = $("bodyRows"), pageInfo = $("pageInfo");
+const statusEl = $("status"), headRow = $("headRow"), bodyRows = $("bodyRows"), pageInfo = $("pageInfo");
 
 const TIERS = {
   p1_to_p2: "P1 → P2 (Buy P1 materials)",
@@ -391,11 +390,6 @@ function syncTierButtons() {
     b.setAttribute("aria-selected", String(active));
   });
 }
-
-const INFO = {
-  p3_to_p4: "A factory planet has no extractors: it buys P3 materials from the market and uses factories to produce P4 goods. Profit is sell value of the output minus buy cost of the inputs. Planet figures assume 18 factory slots.",
-  p1_to_p3: "Buys P1 materials and converts them on a single planet into P3 goods across 18 factory slots: for 2-input P3 products 6 P3 + 6 + 6 P2 factories, for 3-input products 3 P3 + 5 + 5 + 5 P2 factories.",
-};
 
 /* Schematics ported from internal/pi/pi.go: [outputTypeId, name, outputQty, cycle, [[inputId, qty]]] */
 const S_P1_P2 = [
@@ -949,8 +943,6 @@ function applyView() {
   renderPage();
   if (state.tier === "extraction") $("stats").style.display = "none";
   else { $("stats").style.display = ""; renderStats(rows); }
-  tierInfo.textContent = INFO[state.tier] || "";
-  tierInfo.hidden = !tierInfo.textContent;
   const when = state.pricesAt ? " · prices <b>" + esc(String(state.pricesAt).replace("T", " ").replace("Z", " UTC")) + "</b>" : "";
   const shown = rows.length, total = state.rows.length;
   setStatus("<b>" + esc(TIERS[state.tier] || state.tier) + "</b> · " +
