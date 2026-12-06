@@ -385,13 +385,7 @@ const FORGE = 10000002;
 const FACTORY_SLOTS = 18;
 const DAY = 86400;
 const CYCLE_P1_P2 = 3600, CYCLE_P2_P3 = 5400, CYCLE_P3_P4 = 18000, CYCLE_P0_P1 = 1800;
-const PERIODS = {
-  ea: { adj: "ea", days: 0 },
-  day: { adj: "daily", days: 1 },
-  week: { adj: "weekly", days: 7 },
-  month: { adj: "monthly", days: 30 },
-  year: { adj: "yearly", days: 365 },
-};
+const PERIOD_DAYS = { ea: 0, day: 1, week: 7, month: 30, year: 365 };
 
 const $ = (id) => document.getElementById(id);
 const regionSel = $("regionSel"), taxIn = $("taxIn"), taxBadge = $("taxBadge");
@@ -781,9 +775,8 @@ function rowProfit(r) {
 function rowMargin(r) { return isBuy() ? r.marginBuy : r.marginSell; }
 function rowRevenue(r) { return isBuy() ? r.dailyBuyValue : r.dailySellValue; }
 function rowTaxTotal(r) { return isBuy() ? r.dailyTaxTotalBuy : r.dailyTaxTotal; }
-function period() { return PERIODS[state.period] || PERIODS.day; }
 function isEa() { return state.period === "ea"; }
-function periodUnit() { return isEa() ? "ea" : "/ " + state.period; }
+function periodDays() { return PERIOD_DAYS[state.period] ?? 1; }
 function unitsPerDay(r) {
   return r.kind === "step" ? r.outputQty * r.cyclesPerDay * FACTORY_SLOTS : r.outputQtyPerDay;
 }
@@ -793,24 +786,28 @@ function perPeriod(r, daily) {
     const units = unitsPerDay(r);
     return units > 0 ? daily / units : null;
   }
-  return daily * period().days;
+  return daily * periodDays();
 }
 function rowDailyInputCost(r) {
   return r.kind === "step" ? r.totalInputCost * r.cyclesPerDay * FACTORY_SLOTS : r.totalDailyInputCost;
 }
+function rowDailyOutputValue(r, buy) {
+  if ((buy ? r.outputBuyMax : r.outputSellMin) == null) return null;
+  const bc = buy ? r.outputBuyValue : r.outputSellValue;
+  return r.kind === "step" ? bc * r.cyclesPerDay * FACTORY_SLOTS : bc;
+}
 
 function columns() {
   const tax = state.tax > 0;
-  const unit = periodUnit();
   const per = (fn) => (r) => perPeriod(r, fn(r));
   if (state.tier === "extraction") {
     return [
       { key: "product", label: "P0 product", get: (r) => r.outputName },
       { key: "refines", label: "Refines to", get: null },
-      { key: "sell", label: "Sell (ea)", num: true, get: (r) => r.sell, fmt: fmtPrice },
-      { key: "buy", label: "Buy (ea)", num: true, get: (r) => r.buy, fmt: fmtPrice },
-      { key: "p1sell", label: "P1 sell (ea)", num: true, get: (r) => r.p1Sell, fmt: fmtPrice },
-      { key: "p1buy", label: "P1 buy (ea)", num: true, get: (r) => r.p1Buy, fmt: fmtPrice },
+      { key: "sell", label: "Sell", num: true, get: (r) => r.sell, fmt: fmtPrice },
+      { key: "buy", label: "Buy", num: true, get: (r) => r.buy, fmt: fmtPrice },
+      { key: "p1sell", label: "P1 sell", num: true, get: (r) => r.p1Sell, fmt: fmtPrice },
+      { key: "p1buy", label: "P1 buy", num: true, get: (r) => r.p1Buy, fmt: fmtPrice },
       { key: "layout", label: "Layout", get: null },
     ];
   }
@@ -818,30 +815,30 @@ function columns() {
     const cols = [
       { key: "product", label: "Product", get: (r) => r.outputName },
       { key: "inputs", label: "Inputs", get: null },
-      { key: "profit", label: isEa() ? "Profit ea" : "Profit " + unit + " (×18)", num: true, get: per(rowProfit), fmt: formatIsk },
-      { key: "inputCost", label: isEa() ? "Input cost ea" : "Input cost " + unit, num: true, get: per(rowDailyInputCost), fmt: fmt0 },
+      { key: "profit", label: "Profit", num: true, get: per(rowProfit), fmt: formatIsk },
+      { key: "inputCost", label: "Input cost", num: true, get: per(rowDailyInputCost), fmt: fmt0 },
       { key: "margin", label: "Margin", num: true, get: rowMargin },
-      { key: "sell", label: "Sell (ea)", num: true, get: (r) => r.outputSellMin, fmt: fmt0 },
-      { key: "buy", label: "Buy (ea)", num: true, get: (r) => r.outputBuyMax, fmt: fmt0 },
+      { key: "sell", label: "Sell", num: true, get: per((r) => rowDailyOutputValue(r, false)), fmt: fmt0 },
+      { key: "buy", label: "Buy", num: true, get: per((r) => rowDailyOutputValue(r, true)), fmt: fmt0 },
     ];
-    if (!isEa()) cols.push({ key: "factory", label: "Profit / factory " + unit, num: true, get: (r) => (isBuy() ? r.dailyProfitBuyPerFactory : r.dailyProfitPerFactory) * period().days, fmt: formatIsk });
+    if (!isEa()) cols.push({ key: "factory", label: "Profit / factory", num: true, get: (r) => (isBuy() ? r.dailyProfitBuyPerFactory : r.dailyProfitPerFactory) * periodDays(), fmt: formatIsk });
     cols.push({ key: "layout", label: "Layout", get: null });
-    if (tax) cols.push({ key: "dailytax", label: isEa() ? "Tax ea" : "Tax " + unit, num: true, get: per(rowTaxTotal), fmt: formatIsk });
+    if (tax) cols.push({ key: "dailytax", label: "Tax", num: true, get: per(rowTaxTotal), fmt: formatIsk });
     return cols;
   }
   const label = state.tier === "p0_to_p3" ? "P0" : "P1";
   const cols = [
     { key: "product", label: "P3 product", get: (r) => r.outputName },
     { key: "p2", label: "P2 intermediates", get: null },
-    { key: "inputs", label: label + " inputs (" + (isEa() ? "ea" : state.period) + ")", get: null },
-    { key: "profit", label: isEa() ? "Profit ea" : "Profit " + unit, num: true, get: per(rowProfit), fmt: formatIsk },
-    { key: "revenue", label: isEa() ? "Revenue ea" : "Revenue " + unit, num: true, get: per(rowRevenue), fmt: formatIsk },
+    { key: "inputs", label: label + " inputs", get: null },
+    { key: "profit", label: "Profit", num: true, get: per(rowProfit), fmt: formatIsk },
+    { key: "revenue", label: "Revenue", num: true, get: per(rowRevenue), fmt: formatIsk },
     { key: "margin", label: "Margin", num: true, get: rowMargin },
   ];
-  if (!isEa()) cols.push({ key: "output", label: "Output " + unit, num: true, get: per((r) => r.outputQtyPerDay), fmt: fmt0 });
-  cols.push({ key: "inputCost", label: label + " cost " + (isEa() ? "ea" : unit), num: true, get: per(rowDailyInputCost), fmt: fmt0 });
+  if (!isEa()) cols.push({ key: "output", label: "Output", num: true, get: per((r) => r.outputQtyPerDay), fmt: fmt0 });
+  cols.push({ key: "inputCost", label: label + " cost", num: true, get: per(rowDailyInputCost), fmt: fmt0 });
   cols.push({ key: "layout", label: "Layout", get: null });
-  if (tax) cols.push({ key: "dailytax", label: isEa() ? "Tax ea" : "Tax " + unit, num: true, get: per(rowTaxTotal), fmt: formatIsk });
+  if (tax) cols.push({ key: "dailytax", label: "Tax", num: true, get: per(rowTaxTotal), fmt: formatIsk });
   return cols;
 }
 function orderedColumns() {
@@ -1047,7 +1044,7 @@ function setStatLabels(best, profit, total, margin) {
 
 function renderStats(rows) {
   if (state.tier === "extraction") return renderExtractionStats(rows);
-  setStatLabels(isEa() ? "Best profit ea" : "Best " + period().adj + " profit / planet", "Profitable products", "Total products", "Best margin");
+  setStatLabels("Best profit", "Profitable products", "Total products", "Best margin");
   let best = null, bestMargin = null, profitable = 0;
   for (const r of rows) {
     const profit = perPeriod(r, rowProfit(r)), m = rowMargin(r);
@@ -1202,7 +1199,7 @@ function restore() {
     const s = JSON.parse(localStorage.getItem("evetools.pi") || "{}");
     if (s.tier && TIERS[s.tier]) { state.tier = s.tier; }
     if (s.mode === "sell" || s.mode === "buy") state.mode = s.mode;
-    if (s.period && PERIODS[s.period]) state.period = s.period;
+    if (s.period != null && PERIOD_DAYS[s.period] != null) state.period = s.period;
     if (s.regionId) state.regionId = Number(s.regionId);
     if (s.tax != null) taxIn.value = s.tax;
     if (s.orderV === ORDER_VERSION && Array.isArray(s.order) && s.order.length) state.order = s.order.filter((k) => typeof k === "string");
