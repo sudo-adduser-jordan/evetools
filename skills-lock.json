@@ -28,6 +28,20 @@
       "source": "sudo-adduser-jordan/skills",
       "sourceType": "github"
     },
+    "modern-web-guidance": {
+      "commit": "9eb7c2884b645e85d6da1731fcaa96f5146f01a6",
+      "computedHash": "3bbe99737af239ef4acf33763f7cdf2c9695a0f9a46d07597908a264708d7002",
+      "skillPath": "skills/modern-web-guidance/SKILL.md",
+      "source": "GoogleChrome/modern-web-guidance",
+      "sourceType": "github"
+    },
+    "taskfile": {
+      "commit": "0014c3be5ab8c0b9fed9f96823b3019d0bda1bd0",
+      "computedHash": "4e2c6335c7c2a7acd9b24d82b2a365dcbcb1aba412573e2e5ecb4803a93bd8f5",
+      "skillPath": "skills/taskfile/SKILL.md",
+      "source": "aaronflorey/agent-skills",
+      "sourceType": "github"
+    },
     "tasks": {
       "commit": "bf2987b5052835afe50deb01862e7010f0cef7de",
       "computedHash": "b5eb2b9b5bf08b7aaa53cfe4dce4a83838edb240ce4bda4c77bf511009d65a69",
