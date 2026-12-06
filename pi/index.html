@@ -783,8 +783,8 @@ function columns() {
   const label = state.tier === "p0_to_p3" ? "P0" : "P1";
   const cols = [
     { key: "product", label: "P3 product", get: (r) => r.outputName },
-    { key: "split", label: "Factory split (18)", get: null },
     { key: "p2", label: "P2 intermediates", get: null },
+    { key: "split", label: "Factory split (18)", get: null },
     { key: "inputs", label: label + " inputs (daily)", get: null },
     { key: "profit", label: "Daily profit", num: true, get: rowProfit, fmt: formatIsk },
     { key: "revenue", label: "Daily revenue", num: true, get: rowRevenue, fmt: formatIsk },
