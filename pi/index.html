@@ -242,7 +242,7 @@ td .icon{width:32px;height:32px;border-radius:2px;background:#04070c;border:1px 
           <button type="button" data-tier="p3_to_p4" role="tab" aria-selected="false" aria-pressed="false">P3 → P4</button>
           <button type="button" data-tier="p1_to_p3" role="tab" aria-selected="false" aria-pressed="false">P1 → P3</button>
           <button type="button" data-tier="p0_to_p3" role="tab" aria-selected="false" aria-pressed="false">P0 → P3</button>
-          <button type="button" data-tier="extraction" role="tab" aria-selected="false" aria-pressed="false">P0 Extraction</button>
+          <button type="button" data-tier="extraction" role="tab" aria-selected="false" aria-pressed="false">Extraction</button>
         </div>
       </div>
       <div class="field">
@@ -382,7 +382,7 @@ const TIERS = {
   p3_to_p4: "P3 → P4 (Buy P3 materials)",
   p1_to_p3: "P1 → P3 (Single planet, buy P1)",
   p0_to_p3: "P0 → P3 (Single planet, buy P0)",
-  extraction: "P0 Extraction",
+  extraction: "Extraction",
 };
 function syncTierButtons() {
   tierSeg.querySelectorAll("button[data-tier]").forEach((b) => {
