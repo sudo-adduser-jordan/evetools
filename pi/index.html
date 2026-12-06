@@ -18,6 +18,7 @@
 @font-face{font-family:"Rogan";font-display:swap;font-weight:400;font-style:normal;
   src:url("https://web.ccpgamescdn.com/aws/webfonts/shentox/webfonts-2.0/Rogan-Regular.woff2") format("woff2")}
 *,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none !important}
 :root{
   --void:#010204;
   --glass:rgba(9,15,22,.88);
@@ -269,6 +270,16 @@ td .icon{width:32px;height:32px;border-radius:2px;background:#04070c;border:1px 
     <div class="filters">
       <div class="field search"><label for="fSearch">Search product / input</label><input type="text" id="fSearch" placeholder="e.g. Robotics, Nanites…"></div>
       <button type="button" class="btn ghost" id="clearFilters">Clear filters</button>
+      <div class="field" id="basisField">
+        <label>Table basis</label>
+        <div class="seg" id="periodSeg" role="group" aria-label="Table basis">
+          <button type="button" data-period="ea" aria-pressed="false">EA</button>
+          <button type="button" data-period="day" aria-pressed="true">Day</button>
+          <button type="button" data-period="week" aria-pressed="false">Week</button>
+          <button type="button" data-period="month" aria-pressed="false">Month</button>
+          <button type="button" data-period="year" aria-pressed="false">Year</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -285,7 +296,7 @@ td .icon{width:32px;height:32px;border-radius:2px;background:#04070c;border:1px 
     <span id="pageInfo"></span>
     <button type="button" class="btn ghost" id="nextPage">Next &#8594;</button>
   </div>
-  <p class="muted small">Prices come from the stored order snapshots of the selected region. Inputs use buy-order prices; outputs use sell-order prices in Sell value mode and buy-order prices in Buy cost mode (median fallback shown as ~). Recipe quantities are the standard PI schematics. A factory planet has no extractors: planet figures assume 18 factory slots. PI tax is estimated on market value; the game charges it on NPC base prices.</p>
+  <p class="muted small">Prices come from the stored order snapshots of the selected region. Inputs use buy-order prices; outputs use sell-order prices in Sell value mode and buy-order prices in Buy cost mode (median fallback shown as ~). Recipe quantities are the standard PI schematics. A factory planet has no extractors: planet figures assume 18 factory slots. The table basis switch shows values per unit (EA) or per planet for a day, week (×7), month (×30) or year (×365). PI tax is estimated on market value; the game charges it on NPC base prices.</p>
 
   <footer class="legal">
     EVE Online and the EVE logo are the registered trademarks of CCP hf. All rights are reserved worldwide.
@@ -374,10 +385,17 @@ const FORGE = 10000002;
 const FACTORY_SLOTS = 18;
 const DAY = 86400;
 const CYCLE_P1_P2 = 3600, CYCLE_P2_P3 = 5400, CYCLE_P3_P4 = 18000, CYCLE_P0_P1 = 1800;
+const PERIODS = {
+  ea: { adj: "ea", days: 0 },
+  day: { adj: "daily", days: 1 },
+  week: { adj: "weekly", days: 7 },
+  month: { adj: "monthly", days: 30 },
+  year: { adj: "yearly", days: 365 },
+};
 
 const $ = (id) => document.getElementById(id);
 const regionSel = $("regionSel"), taxIn = $("taxIn"), taxBadge = $("taxBadge");
-const tierSeg = $("tierSeg");
+const tierSeg = $("tierSeg"), periodSeg = $("periodSeg"), basisField = $("basisField");
 const statusEl = $("status"), headRow = $("headRow"), bodyRows = $("bodyRows"), pageInfo = $("pageInfo");
 
 const TIERS = {
@@ -395,6 +413,12 @@ function syncTierButtons() {
     b.setAttribute("aria-selected", String(active));
     b.tabIndex = active ? 0 : -1;
   });
+}
+function syncPeriodButtons() {
+  periodSeg.querySelectorAll("button[data-period]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.getAttribute("data-period") === state.period));
+  });
+  basisField.hidden = state.tier === "extraction";
 }
 
 /* Schematics ported from internal/pi/pi.go: [outputTypeId, name, outputQty, cycle, [[inputId, qty]]] */
@@ -445,6 +469,7 @@ const AIF_BY_OUT = new Map(S_P1_P2.map((s) => [s[0], s]));
 const state = {
   tier: "p2_to_p3",
   mode: "sell",
+  period: "day",
   regionId: FORGE,
   tax: 0,
   regions: [],
@@ -538,7 +563,7 @@ function calcSimple(schematics, prices, tax) {
     out.push({
       kind: "step", outputTypeId: oid, outputName: typeName(oid) || oname, outputQty: oqty, cycleTime: cycle,
       inputs: rows, totalInputCost: total, outputSellMin: sell, outputBuyMax: buy, outputPriceSource: source,
-      outputSellValue: sellVal, outputBuyValue: buyVal, profitPerCycleSell: pSell, profitPerCycleBuy: pBuy,
+      outputSellValue: sellVal, outputBuyValue: buyVal,
       marginSell: total > 0 ? (pSell / total) * 100 : null,
       marginBuy: total > 0 ? (pBuy / total) * 100 : null,
       cyclesPerDay: cpd, dailyProfitPerFactory: dFac, dailyProfitBuyPerFactory: dFacBuy, factorySlots: FACTORY_SLOTS,
@@ -610,8 +635,8 @@ function p1ToP3Plan(p3, prices, tax) {
   const tb = applyTax(cost, bv, pBuy, tax);
   return {
     kind: "p1", outputTypeId: oid, outputName: typeName(oid), outputQtyPerDay: effOut, factorySlots: FACTORY_SLOTS,
-    factorySplit: { p3: p3Fac }, p2Inputs: inputs.map(([pid], i) => ({
-      typeId: pid, name: typeName(pid), factories: p2Counts[i], dailyProduced: supply[i], dailyConsumed: consumed[i],
+    p2Inputs: inputs.map(([pid], i) => ({
+      typeId: pid, name: typeName(pid), dailyProduced: supply[i], dailyConsumed: consumed[i],
     })),
     dailyInputs: daily, totalDailyInputCost: cost, sellMin: sell, buyMax: buy, priceSource: source,
     dailySellValue: sv, dailyBuyValue: bv, dailyProfitSell: pSell, dailyProfitBuy: pBuy,
@@ -718,9 +743,9 @@ function p0ToP3Plan(p3, prices, tax) {
   const tb = applyTax(cost, bv, pBuy, tax);
   return {
     kind: "p0", outputTypeId: oid, outputName: typeName(oid), outputQtyPerDay: effOut, factorySlots: FACTORY_SLOTS,
-    factorySplit: { p3: 1, bifTotal: BIF }, p1Intermediates: p1Inter,
+    p1Intermediates: p1Inter,
     p2Inputs: inputs.map(([pid], i) => ({
-      typeId: pid, name: typeName(pid), factories: p2Counts[i], dailyProduced: produced[i], dailyConsumed: consumed[i],
+      typeId: pid, name: typeName(pid), dailyProduced: produced[i], dailyConsumed: consumed[i],
     })),
     dailyInputs: daily, totalDailyInputCost: cost, sellMin: sell, buyMax: buy, priceSource: source,
     dailySellValue: sv, dailyBuyValue: bv, dailyProfitSell: pSell, dailyProfitBuy: pBuy,
@@ -756,10 +781,28 @@ function rowProfit(r) {
 function rowMargin(r) { return isBuy() ? r.marginBuy : r.marginSell; }
 function rowRevenue(r) { return isBuy() ? r.dailyBuyValue : r.dailySellValue; }
 function rowTaxTotal(r) { return isBuy() ? r.dailyTaxTotalBuy : r.dailyTaxTotal; }
-function rowInputCost(r) { return r.kind === "step" ? r.totalInputCost : r.totalDailyInputCost; }
+function period() { return PERIODS[state.period] || PERIODS.day; }
+function isEa() { return state.period === "ea"; }
+function periodUnit() { return isEa() ? "ea" : "/ " + state.period; }
+function unitsPerDay(r) {
+  return r.kind === "step" ? r.outputQty * r.cyclesPerDay * FACTORY_SLOTS : r.outputQtyPerDay;
+}
+function perPeriod(r, daily) {
+  if (daily == null || !isFinite(daily)) return daily;
+  if (isEa()) {
+    const units = unitsPerDay(r);
+    return units > 0 ? daily / units : null;
+  }
+  return daily * period().days;
+}
+function rowDailyInputCost(r) {
+  return r.kind === "step" ? r.totalInputCost * r.cyclesPerDay * FACTORY_SLOTS : r.totalDailyInputCost;
+}
 
 function columns() {
   const tax = state.tax > 0;
+  const unit = periodUnit();
+  const per = (fn) => (r) => perPeriod(r, fn(r));
   if (state.tier === "extraction") {
     return [
       { key: "product", label: "P0 product", get: (r) => r.outputName },
@@ -775,32 +818,30 @@ function columns() {
     const cols = [
       { key: "product", label: "Product", get: (r) => r.outputName },
       { key: "inputs", label: "Inputs", get: null },
-      { key: "profit", label: "Daily / planet (×18)", num: true, get: rowProfit, fmt: formatIsk },
-      { key: "inputCost", label: "Input cost", num: true, get: (r) => r.totalInputCost, fmt: fmt0 },
+      { key: "profit", label: isEa() ? "Profit ea" : "Profit " + unit + " (×18)", num: true, get: per(rowProfit), fmt: formatIsk },
+      { key: "inputCost", label: isEa() ? "Input cost ea" : "Input cost " + unit, num: true, get: per(rowDailyInputCost), fmt: fmt0 },
       { key: "margin", label: "Margin", num: true, get: rowMargin },
       { key: "sell", label: "Sell (ea)", num: true, get: (r) => r.outputSellMin, fmt: fmt0 },
       { key: "buy", label: "Buy (ea)", num: true, get: (r) => r.outputBuyMax, fmt: fmt0 },
-      { key: "cycle", label: "Profit / cycle", num: true, get: (r) => (isBuy() ? r.profitPerCycleBuy : r.profitPerCycleSell), fmt: formatIsk },
-      { key: "factory", label: "Daily / factory", num: true, get: (r) => (isBuy() ? r.dailyProfitBuyPerFactory : r.dailyProfitPerFactory), fmt: formatIsk },
-      { key: "layout", label: "Layout", get: null },
     ];
-    if (tax) cols.push({ key: "dailytax", label: "Daily tax", num: true, get: rowTaxTotal, fmt: formatIsk });
+    if (!isEa()) cols.push({ key: "factory", label: "Profit / factory " + unit, num: true, get: (r) => (isBuy() ? r.dailyProfitBuyPerFactory : r.dailyProfitPerFactory) * period().days, fmt: formatIsk });
+    cols.push({ key: "layout", label: "Layout", get: null });
+    if (tax) cols.push({ key: "dailytax", label: isEa() ? "Tax ea" : "Tax " + unit, num: true, get: per(rowTaxTotal), fmt: formatIsk });
     return cols;
   }
   const label = state.tier === "p0_to_p3" ? "P0" : "P1";
   const cols = [
     { key: "product", label: "P3 product", get: (r) => r.outputName },
     { key: "p2", label: "P2 intermediates", get: null },
-    { key: "inputs", label: label + " inputs (daily)", get: null },
-    { key: "split", label: "Factory split (18)", get: null },
-    { key: "profit", label: "Daily profit", num: true, get: rowProfit, fmt: formatIsk },
-    { key: "revenue", label: "Daily revenue", num: true, get: rowRevenue, fmt: formatIsk },
+    { key: "inputs", label: label + " inputs (" + (isEa() ? "ea" : state.period) + ")", get: null },
+    { key: "profit", label: isEa() ? "Profit ea" : "Profit " + unit, num: true, get: per(rowProfit), fmt: formatIsk },
+    { key: "revenue", label: isEa() ? "Revenue ea" : "Revenue " + unit, num: true, get: per(rowRevenue), fmt: formatIsk },
     { key: "margin", label: "Margin", num: true, get: rowMargin },
-    { key: "output", label: "Daily output", num: true, get: (r) => r.outputQtyPerDay, fmt: fmt0 },
-    { key: "inputCost", label: "Daily " + label + " cost", num: true, get: (r) => r.totalDailyInputCost, fmt: fmt0 },
-    { key: "layout", label: "Layout", get: null },
   ];
-  if (tax) cols.push({ key: "dailytax", label: "Tax", num: true, get: rowTaxTotal, fmt: formatIsk });
+  if (!isEa()) cols.push({ key: "output", label: "Output " + unit, num: true, get: per((r) => r.outputQtyPerDay), fmt: fmt0 });
+  cols.push({ key: "inputCost", label: label + " cost " + (isEa() ? "ea" : unit), num: true, get: per(rowDailyInputCost), fmt: fmt0 });
+  cols.push({ key: "layout", label: "Layout", get: null });
+  if (tax) cols.push({ key: "dailytax", label: isEa() ? "Tax ea" : "Tax " + unit, num: true, get: per(rowTaxTotal), fmt: formatIsk });
   return cols;
 }
 function orderedColumns() {
@@ -947,6 +988,7 @@ function readFilters() {
 }
 
 function applyView() {
+  syncPeriodButtons();
   const f = readFilters();
   let rows = state.rows.slice();
   rows = rows.filter((r) => {
@@ -959,7 +1001,10 @@ function applyView() {
   });
   const cols = columns();
   let col = cols.find((c) => c.key === state.sortKey && c.get);
-  if (!col) col = cols.find((c) => c.key === "profit") || cols.find((c) => c.key === "sell") || cols.find((c) => c.key === "product") || cols[0];
+  if (!col) {
+    col = cols.find((c) => c.key === "profit") || cols.find((c) => c.key === "sell") || cols.find((c) => c.key === "product") || cols[0];
+    state.sortKey = col.key;
+  }
   const dir = state.sortDir;
   rows.sort((a, b) => {
     const va = col.get(a), vb = col.get(b);
@@ -1002,16 +1047,16 @@ function setStatLabels(best, profit, total, margin) {
 
 function renderStats(rows) {
   if (state.tier === "extraction") return renderExtractionStats(rows);
-  setStatLabels("Best daily profit / planet", "Profitable products", "Total products", "Best margin");
+  setStatLabels(isEa() ? "Best profit ea" : "Best " + period().adj + " profit / planet", "Profitable products", "Total products", "Best margin");
   let best = null, bestMargin = null, profitable = 0;
   for (const r of rows) {
-    const profit = rowProfit(r), m = rowMargin(r);
-    if (!best || profit > rowProfit(best)) best = r;
+    const profit = perPeriod(r, rowProfit(r)), m = rowMargin(r);
+    if (best == null || profit > perPeriod(best, rowProfit(best))) best = r;
     if (m != null && isFinite(m) && (bestMargin == null || m > bestMargin)) bestMargin = m;
     if (profit > 0) profitable++;
   }
-  if (best) setStat("statBest", "statBestSub", esc(best.outputName) + '<br><span class="num">' + esc(formatIsk(rowProfit(best))) + "</span>",
-    "×" + (best.kind === "step" ? best.factorySlots : best.factorySlots) + " factory slots", best.outputName, rowProfit(best) > 0 ? "good" : "bad");
+  if (best) setStat("statBest", "statBestSub", esc(best.outputName) + '<br><span class="num">' + esc(formatIsk(perPeriod(best, rowProfit(best)))) + "</span>",
+    isEa() ? "per unit" : "×" + best.factorySlots + " factory slots", best.outputName, perPeriod(best, rowProfit(best)) > 0 ? "good" : "bad");
   else setStat("statBest", "statBestSub", "—", "");
   setStat("statProfit", "statProfitSub", '<span class="num">' + numFmt.format(profitable) + "</span>",
     profitable === 1 ? "product" : "products", "", profitable > 0 ? "good" : "");
@@ -1110,11 +1155,6 @@ function renderPage() {
         html += "<td>" + list.map((x) =>
           pill(x.typeId, (x.hasPrice ? "" : "⚠ ") + approx(x.priceSource) + esc(x.name))
         ).join("") + "</td>";
-      } else if (c.key === "split") {
-        let s = '<span class="pill">' + r.factorySplit.p3 + "× P3</span>";
-        r.p2Inputs.forEach((p2, n) => { s += '<span class="pill" title="Factories for ' + esc(p2.name) + '">' + p2.factories + "× P2-" + "ABCDEFG"[n] + "</span>"; });
-        if (r.kind === "p0") s += '<span class="pill">' + r.factorySplit.bifTotal + "× BIF</span>";
-        html += '<td class="small">' + s + "</td>";
       } else if (c.key === "p2") {
         html += "<td>" + r.p2Inputs.map((p2) => pill(p2.typeId, esc(p2.name))).join("") + "</td>";
       } else if (c.key === "refines") {
@@ -1126,10 +1166,10 @@ function renderPage() {
       } else if (c.key === "margin") {
         html += "<td>" + marginCell(rowMargin(r)) + "</td>";
       } else if (c.key === "profit") {
-        const v = rowProfit(r);
+        const v = c.get(r);
         html += '<td class="num ' + tone(v) + '"><strong>' + isk(v) + "</strong></td>";
       } else if (c.key === "dailytax") {
-        html += '<td class="num text-tax">' + isk(rowTaxTotal(r)) + "</td>";
+        html += '<td class="num text-tax">' + isk(c.get(r)) + "</td>";
       } else {
         const v = c.get(r);
         html += '<td class="' + (c.num ? "num" : "") + '">' + esc(c.fmt ? c.fmt(v) : (v == null ? "—" : v)) + "</td>";
@@ -1151,7 +1191,7 @@ function renderPage() {
 function persist() {
   try {
     localStorage.setItem("evetools.pi", JSON.stringify({
-      tier: state.tier, mode: state.mode, regionId: state.regionId, tax: taxIn.value,
+      tier: state.tier, mode: state.mode, period: state.period, regionId: state.regionId, tax: taxIn.value,
       order: state.order || null, orderV: ORDER_VERSION,
       q: $("fSearch").value,
     }));
@@ -1162,6 +1202,7 @@ function restore() {
     const s = JSON.parse(localStorage.getItem("evetools.pi") || "{}");
     if (s.tier && TIERS[s.tier]) { state.tier = s.tier; }
     if (s.mode === "sell" || s.mode === "buy") state.mode = s.mode;
+    if (s.period && PERIODS[s.period]) state.period = s.period;
     if (s.regionId) state.regionId = Number(s.regionId);
     if (s.tax != null) taxIn.value = s.tax;
     if (s.orderV === ORDER_VERSION && Array.isArray(s.order) && s.order.length) state.order = s.order.filter((k) => typeof k === "string");
@@ -1185,6 +1226,7 @@ async function init() {
   $("modeBuy").setAttribute("aria-pressed", String(state.mode === "buy"));
   syncTax();
   syncTierButtons();
+  syncPeriodButtons();
   try {
     await reload();
   } catch (err) {
@@ -1198,6 +1240,15 @@ tierSeg.querySelectorAll("button[data-tier]").forEach((b) => {
     state.tier = b.getAttribute("data-tier");
     state.sortKey = state.tier === "extraction" ? "sell" : "profit"; state.sortDir = -1;
     syncTierButtons(); persist(); reload();
+  });
+});
+periodSeg.querySelectorAll("button[data-period]").forEach((b) => {
+  b.addEventListener("click", () => {
+    const p = b.getAttribute("data-period");
+    if (state.period === p) return;
+    state.period = p;
+    state.page = 0;
+    syncPeriodButtons(); persist(); applyView();
   });
 });
 for (const seg of document.querySelectorAll(".seg")) {
