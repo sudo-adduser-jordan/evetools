@@ -745,13 +745,13 @@ function columns() {
       { key: "inputs", label: "Inputs", get: null },
       { key: "profit", label: "Daily / planet (×18)", num: true, get: rowProfit, fmt: formatIsk },
       { key: "inputCost", label: "Input cost", num: true, get: (r) => r.totalInputCost, fmt: fmt0 },
+      { key: "margin", label: "Margin", num: true, get: rowMargin },
       { key: "sell", label: "Sell (ea)", num: true, get: (r) => r.outputSellMin, fmt: fmt0 },
       { key: "buy", label: "Buy (ea)", num: true, get: (r) => r.outputBuyMax, fmt: fmt0 },
       { key: "cycle", label: "Profit / cycle", num: true, get: (r) => (isBuy() ? r.profitPerCycleBuy : r.profitPerCycleSell), fmt: formatIsk },
       { key: "factory", label: "Daily / factory", num: true, get: (r) => (isBuy() ? r.dailyProfitBuyPerFactory : r.dailyProfitPerFactory), fmt: formatIsk },
     ];
     if (tax) cols.push({ key: "dailytax", label: "Daily tax", num: true, get: rowTaxTotal, fmt: formatIsk });
-    cols.push({ key: "margin", label: "Margin", num: true, get: rowMargin });
     return cols;
   }
   const label = state.tier === "p0_to_p3" ? "P0" : "P1";
@@ -763,10 +763,10 @@ function columns() {
     { key: "profit", label: "Daily profit", num: true, get: rowProfit, fmt: formatIsk },
     { key: "output", label: "Daily output", num: true, get: (r) => r.outputQtyPerDay, fmt: fmt0 },
     { key: "inputCost", label: "Daily " + label + " cost", num: true, get: (r) => r.totalDailyInputCost, fmt: fmt0 },
+    { key: "margin", label: "Margin", num: true, get: rowMargin },
     { key: "revenue", label: "Daily revenue", num: true, get: rowRevenue, fmt: formatIsk },
   ];
   if (tax) cols.push({ key: "dailytax", label: "Tax", num: true, get: rowTaxTotal, fmt: formatIsk });
-  cols.push({ key: "margin", label: "Margin", num: true, get: rowMargin });
   return cols;
 }
 function orderedColumns() {
