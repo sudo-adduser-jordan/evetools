@@ -1,0 +1,36 @@
+{
+  "tier": "p3_to_p4",
+  "product": {
+    "type_id": 2868,
+    "name": "Integrity Response Drones"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 2868,
+      "name": "Integrity Response Drones",
+      "factories": 18
+    }
+  ],
+  "schematic": {
+    "output_quantity": 1,
+    "cycle_seconds": 18000,
+    "inputs": [
+      {
+        "type_id": 2348,
+        "name": "Gel-Matrix Biopaste",
+        "quantity": 6
+      },
+      {
+        "type_id": 2366,
+        "name": "Hazmat Detection Systems",
+        "quantity": 6
+      },
+      {
+        "type_id": 9846,
+        "name": "Planetary Vehicles",
+        "quantity": 6
+      }
+    ]
+  }
+}

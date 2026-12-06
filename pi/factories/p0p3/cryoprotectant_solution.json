@@ -1,0 +1,35 @@
+{
+  "tier": "p0_to_p3",
+  "product": {
+    "type_id": 2367,
+    "name": "Cryoprotectant Solution"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 2367,
+      "name": "Cryoprotectant Solution",
+      "factories": 1
+    },
+    {
+      "type_id": 2319,
+      "name": "Test Cultures",
+      "factories": 2
+    },
+    {
+      "type_id": 3691,
+      "name": "Synthetic Oil",
+      "factories": 2
+    },
+    {
+      "type_id": 3693,
+      "name": "Fertilizer",
+      "factories": 2
+    },
+    {
+      "type_id": null,
+      "name": "Basic Industry Facility",
+      "factories": 11
+    }
+  ]
+}

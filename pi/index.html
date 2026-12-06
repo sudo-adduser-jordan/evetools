@@ -197,6 +197,9 @@ td .icon{width:32px;height:32px;border-radius:2px;background:#04070c;border:1px 
 .ratio.good{color:var(--green);border-color:rgba(143,214,168,.35);background:rgba(143,214,168,.07)}
 .ratio.ok{color:var(--amber);border-color:rgba(216,167,90,.35);background:rgba(216,167,90,.07)}
 .ratio.bad{color:var(--red);border-color:rgba(224,106,106,.30);background:rgba(224,106,106,.06)}
+.copy{background:rgba(4,8,12,.55);border:1px solid var(--line-hi);color:var(--dim);padding:2px 8px;border-radius:2px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;font-family:var(--head)}
+.copy:hover{color:var(--cyan);border-color:var(--cyan)}
+.copy:disabled{opacity:.35;cursor:default}
 .warn{color:var(--amber)}
 .pager{display:flex;align-items:center;gap:12px;margin:12px 2px;font-size:12px;color:var(--dim);flex-wrap:wrap}
 .pager b{color:var(--text)}
@@ -765,6 +768,7 @@ function columns() {
       { key: "buy", label: "Buy (ea)", num: true, get: (r) => r.buy, fmt: fmtPrice },
       { key: "p1sell", label: "P1 sell (ea)", num: true, get: (r) => r.p1Sell, fmt: fmtPrice },
       { key: "p1buy", label: "P1 buy (ea)", num: true, get: (r) => r.p1Buy, fmt: fmtPrice },
+      { key: "layout", label: "Layout", get: null },
     ];
   }
   if (!isChain(state.tier)) {
@@ -778,6 +782,7 @@ function columns() {
       { key: "buy", label: "Buy (ea)", num: true, get: (r) => r.outputBuyMax, fmt: fmt0 },
       { key: "cycle", label: "Profit / cycle", num: true, get: (r) => (isBuy() ? r.profitPerCycleBuy : r.profitPerCycleSell), fmt: formatIsk },
       { key: "factory", label: "Daily / factory", num: true, get: (r) => (isBuy() ? r.dailyProfitBuyPerFactory : r.dailyProfitPerFactory), fmt: formatIsk },
+      { key: "layout", label: "Layout", get: null },
     ];
     if (tax) cols.push({ key: "dailytax", label: "Daily tax", num: true, get: rowTaxTotal, fmt: formatIsk });
     return cols;
@@ -793,6 +798,7 @@ function columns() {
     { key: "margin", label: "Margin", num: true, get: rowMargin },
     { key: "output", label: "Daily output", num: true, get: (r) => r.outputQtyPerDay, fmt: fmt0 },
     { key: "inputCost", label: "Daily " + label + " cost", num: true, get: (r) => r.totalDailyInputCost, fmt: fmt0 },
+    { key: "layout", label: "Layout", get: null },
   ];
   if (tax) cols.push({ key: "dailytax", label: "Tax", num: true, get: rowTaxTotal, fmt: formatIsk });
   return cols;
@@ -820,6 +826,36 @@ function moveColumn(from, to, after) {
 
 function marketUrl(typeId) {
   return "https://evemarketbrowser.com/region/" + encodeURIComponent(state.regionId || 0) + "/type/" + encodeURIComponent(typeId);
+}
+function layoutPath(r) {
+  const slug = r.outputName.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+  return "factories/" + state.tier.replace("_to_", "") + "/" + slug + ".json";
+}
+async function copyLayout(btn) {
+  const label = btn.textContent;
+  try {
+    const res = await fetch(new URL(btn.getAttribute("data-copy"), document.baseURI));
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const text = await res.text();
+    if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
+    else {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (!ok) throw new Error("clipboard unavailable");
+    }
+    btn.textContent = "Copied";
+  } catch (err) {
+    btn.textContent = "Failed";
+    btn.title = "Could not copy layout: " + (err.message || err);
+  }
+  setTimeout(() => { btn.textContent = label; }, 1600);
 }
 function pill(typeId, inner) {
   return '<a class="pill" target="_blank" rel="noopener noreferrer" href="' + esc(marketUrl(typeId)) + '" title="Open in EVE Market Browser"><img loading="lazy" width="16" height="16" alt="" onerror="this.style.display=\'none\'" src="https://images.evetech.net/types/' +
@@ -1083,6 +1119,10 @@ function renderPage() {
         html += "<td>" + r.p2Inputs.map((p2) => pill(p2.typeId, esc(p2.name))).join("") + "</td>";
       } else if (c.key === "refines") {
         html += "<td>" + pill(r.p1TypeId, (r.p1Sell == null && r.p1Buy == null ? "⚠ " : "") + approx(r.p1Source) + esc(r.p1Name)) + "</td>";
+      } else if (c.key === "layout") {
+        html += '<td class="num">' + (r.kind === "raw"
+          ? '<button type="button" class="copy" disabled title="Extraction has no factory layout">Copy</button>'
+          : '<button type="button" class="copy" data-copy="' + esc(layoutPath(r)) + '">Copy</button>') + "</td>";
       } else if (c.key === "margin") {
         html += "<td>" + marginCell(rowMargin(r)) + "</td>";
       } else if (c.key === "profit") {
@@ -1098,6 +1138,9 @@ function renderPage() {
     html += "</tr>";
   }
   bodyRows.innerHTML = html || '<tr><td colspan="' + cols.length + '" style="text-align:center;color:var(--dim);padding:24px">No products match the current filters.</td></tr>';
+  bodyRows.querySelectorAll("[data-copy]").forEach((btn) => {
+    btn.addEventListener("click", () => copyLayout(btn));
+  });
   pageInfo.innerHTML = rows.length
     ? "Page <b>" + (state.page + 1) + "</b> of <b>" + pages + "</b> · rows " + numFmt.format(start + 1) + "–" + numFmt.format(Math.min(start + PAGE_SIZE, rows.length)) + " of <b>" + numFmt.format(rows.length) + "</b>"
     : "No rows";

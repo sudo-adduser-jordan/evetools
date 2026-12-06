@@ -1,0 +1,25 @@
+{
+  "tier": "p1_to_p3",
+  "product": {
+    "type_id": 2351,
+    "name": "Smartfab Units"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 2351,
+      "name": "Smartfab Units",
+      "factories": 6
+    },
+    {
+      "type_id": 3828,
+      "name": "Construction Blocks",
+      "factories": 6
+    },
+    {
+      "type_id": 9842,
+      "name": "Miniature Electronics",
+      "factories": 6
+    }
+  ]
+}

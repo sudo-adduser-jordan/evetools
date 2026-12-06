@@ -1,0 +1,31 @@
+{
+  "tier": "p1_to_p2",
+  "product": {
+    "type_id": 3828,
+    "name": "Construction Blocks"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 3828,
+      "name": "Construction Blocks",
+      "factories": 18
+    }
+  ],
+  "schematic": {
+    "output_quantity": 5,
+    "cycle_seconds": 3600,
+    "inputs": [
+      {
+        "type_id": 2398,
+        "name": "Reactive Metals",
+        "quantity": 40
+      },
+      {
+        "type_id": 2400,
+        "name": "Toxic Metals",
+        "quantity": 40
+      }
+    ]
+  }
+}

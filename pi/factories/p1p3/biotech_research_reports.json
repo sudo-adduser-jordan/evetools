@@ -1,0 +1,30 @@
+{
+  "tier": "p1_to_p3",
+  "product": {
+    "type_id": 2358,
+    "name": "Biotech Research Reports"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 2358,
+      "name": "Biotech Research Reports",
+      "factories": 3
+    },
+    {
+      "type_id": 2463,
+      "name": "Nanites",
+      "factories": 5
+    },
+    {
+      "type_id": 3725,
+      "name": "Livestock",
+      "factories": 5
+    },
+    {
+      "type_id": 3828,
+      "name": "Construction Blocks",
+      "factories": 5
+    }
+  ]
+}

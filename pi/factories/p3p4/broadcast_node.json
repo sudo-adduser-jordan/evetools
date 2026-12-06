@@ -1,0 +1,36 @@
+{
+  "tier": "p3_to_p4",
+  "product": {
+    "type_id": 2867,
+    "name": "Broadcast Node"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 2867,
+      "name": "Broadcast Node",
+      "factories": 18
+    }
+  ],
+  "schematic": {
+    "output_quantity": 1,
+    "cycle_seconds": 18000,
+    "inputs": [
+      {
+        "type_id": 2354,
+        "name": "Neocoms",
+        "quantity": 6
+      },
+      {
+        "type_id": 17392,
+        "name": "Data Chips",
+        "quantity": 6
+      },
+      {
+        "type_id": 17898,
+        "name": "High-Tech Transmitters",
+        "quantity": 6
+      }
+    ]
+  }
+}

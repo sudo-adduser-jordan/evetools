@@ -1,0 +1,36 @@
+{
+  "tier": "p3_to_p4",
+  "product": {
+    "type_id": 2875,
+    "name": "Sterile Conduits"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 2875,
+      "name": "Sterile Conduits",
+      "factories": 18
+    }
+  ],
+  "schematic": {
+    "output_quantity": 1,
+    "cycle_seconds": 18000,
+    "inputs": [
+      {
+        "type_id": 2351,
+        "name": "Smartfab Units",
+        "quantity": 6
+      },
+      {
+        "type_id": 3645,
+        "name": "Water",
+        "quantity": 40
+      },
+      {
+        "type_id": 28974,
+        "name": "Vaccines",
+        "quantity": 6
+      }
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "tier": "p2_to_p3",
+  "product": {
+    "type_id": 2344,
+    "name": "Condensates"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 2344,
+      "name": "Condensates",
+      "factories": 18
+    }
+  ],
+  "schematic": {
+    "output_quantity": 3,
+    "cycle_seconds": 5400,
+    "inputs": [
+      {
+        "type_id": 2317,
+        "name": "Oxides",
+        "quantity": 10
+      },
+      {
+        "type_id": 9832,
+        "name": "Coolant",
+        "quantity": 10
+      }
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "tier": "p0_to_p3",
+  "product": {
+    "type_id": 2344,
+    "name": "Condensates"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 2344,
+      "name": "Condensates",
+      "factories": 1
+    },
+    {
+      "type_id": 2317,
+      "name": "Oxides",
+      "factories": 3
+    },
+    {
+      "type_id": 9832,
+      "name": "Coolant",
+      "factories": 3
+    },
+    {
+      "type_id": null,
+      "name": "Basic Industry Facility",
+      "factories": 11
+    }
+  ]
+}

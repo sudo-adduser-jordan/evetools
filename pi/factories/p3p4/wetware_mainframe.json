@@ -1,0 +1,36 @@
+{
+  "tier": "p3_to_p4",
+  "product": {
+    "type_id": 2876,
+    "name": "Wetware Mainframe"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 2876,
+      "name": "Wetware Mainframe",
+      "factories": 18
+    }
+  ],
+  "schematic": {
+    "output_quantity": 1,
+    "cycle_seconds": 18000,
+    "inputs": [
+      {
+        "type_id": 2349,
+        "name": "Supercomputers",
+        "quantity": 6
+      },
+      {
+        "type_id": 2358,
+        "name": "Biotech Research Reports",
+        "quantity": 6
+      },
+      {
+        "type_id": 2367,
+        "name": "Cryoprotectant Solution",
+        "quantity": 6
+      }
+    ]
+  }
+}

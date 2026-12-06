@@ -1,0 +1,36 @@
+{
+  "tier": "p2_to_p3",
+  "product": {
+    "type_id": 9846,
+    "name": "Planetary Vehicles"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 9846,
+      "name": "Planetary Vehicles",
+      "factories": 18
+    }
+  ],
+  "schematic": {
+    "output_quantity": 3,
+    "cycle_seconds": 5400,
+    "inputs": [
+      {
+        "type_id": 2312,
+        "name": "Supertensile Plastics",
+        "quantity": 10
+      },
+      {
+        "type_id": 3689,
+        "name": "Mechanical Parts",
+        "quantity": 10
+      },
+      {
+        "type_id": 9842,
+        "name": "Miniature Electronics",
+        "quantity": 10
+      }
+    ]
+  }
+}

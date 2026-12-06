@@ -1,0 +1,31 @@
+{
+  "tier": "p1_to_p2",
+  "product": {
+    "type_id": 44,
+    "name": "Enriched Uranium"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 44,
+      "name": "Enriched Uranium",
+      "factories": 18
+    }
+  ],
+  "schematic": {
+    "output_quantity": 5,
+    "cycle_seconds": 3600,
+    "inputs": [
+      {
+        "type_id": 2399,
+        "name": "Precious Metals",
+        "quantity": 40
+      },
+      {
+        "type_id": 2400,
+        "name": "Toxic Metals",
+        "quantity": 40
+      }
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "tier": "p3_to_p4",
+  "product": {
+    "type_id": 2871,
+    "name": "Recursive Computing Module"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 2871,
+      "name": "Recursive Computing Module",
+      "factories": 18
+    }
+  ],
+  "schematic": {
+    "output_quantity": 1,
+    "cycle_seconds": 18000,
+    "inputs": [
+      {
+        "type_id": 2346,
+        "name": "Synthetic Synapses",
+        "quantity": 6
+      },
+      {
+        "type_id": 9834,
+        "name": "Guidance Systems",
+        "quantity": 6
+      },
+      {
+        "type_id": 12836,
+        "name": "Transcranial Microcontrollers",
+        "quantity": 6
+      }
+    ]
+  }
+}

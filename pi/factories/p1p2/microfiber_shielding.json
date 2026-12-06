@@ -1,0 +1,31 @@
+{
+  "tier": "p1_to_p2",
+  "product": {
+    "type_id": 2327,
+    "name": "Microfiber Shielding"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 2327,
+      "name": "Microfiber Shielding",
+      "factories": 18
+    }
+  ],
+  "schematic": {
+    "output_quantity": 5,
+    "cycle_seconds": 3600,
+    "inputs": [
+      {
+        "type_id": 2397,
+        "name": "Industrial Fibers",
+        "quantity": 40
+      },
+      {
+        "type_id": 9828,
+        "name": "Silicon",
+        "quantity": 40
+      }
+    ]
+  }
+}

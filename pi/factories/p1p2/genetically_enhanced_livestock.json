@@ -1,0 +1,31 @@
+{
+  "tier": "p1_to_p2",
+  "product": {
+    "type_id": 15317,
+    "name": "Genetically Enhanced Livestock"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 15317,
+      "name": "Genetically Enhanced Livestock",
+      "factories": 18
+    }
+  ],
+  "schematic": {
+    "output_quantity": 5,
+    "cycle_seconds": 3600,
+    "inputs": [
+      {
+        "type_id": 2395,
+        "name": "Proteins",
+        "quantity": 40
+      },
+      {
+        "type_id": 3779,
+        "name": "Biomass",
+        "quantity": 40
+      }
+    ]
+  }
+}

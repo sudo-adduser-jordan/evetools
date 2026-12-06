@@ -1,0 +1,36 @@
+{
+  "tier": "p2_to_p3",
+  "product": {
+    "type_id": 2366,
+    "name": "Hazmat Detection Systems"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 2366,
+      "name": "Hazmat Detection Systems",
+      "factories": 18
+    }
+  ],
+  "schematic": {
+    "output_quantity": 3,
+    "cycle_seconds": 5400,
+    "inputs": [
+      {
+        "type_id": 3695,
+        "name": "Polytextiles",
+        "quantity": 10
+      },
+      {
+        "type_id": 3775,
+        "name": "Viral Agent",
+        "quantity": 10
+      },
+      {
+        "type_id": 9840,
+        "name": "Transmitter",
+        "quantity": 10
+      }
+    ]
+  }
+}

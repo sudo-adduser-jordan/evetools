@@ -1,0 +1,30 @@
+{
+  "tier": "p0_to_p3",
+  "product": {
+    "type_id": 12836,
+    "name": "Transcranial Microcontrollers"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 12836,
+      "name": "Transcranial Microcontrollers",
+      "factories": 1
+    },
+    {
+      "type_id": 2329,
+      "name": "Biocells",
+      "factories": 3
+    },
+    {
+      "type_id": 2463,
+      "name": "Nanites",
+      "factories": 3
+    },
+    {
+      "type_id": null,
+      "name": "Basic Industry Facility",
+      "factories": 11
+    }
+  ]
+}

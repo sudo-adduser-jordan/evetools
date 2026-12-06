@@ -1,0 +1,30 @@
+{
+  "tier": "p0_to_p3",
+  "product": {
+    "type_id": 17136,
+    "name": "Ukomi Superconductors"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 17136,
+      "name": "Ukomi Superconductors",
+      "factories": 1
+    },
+    {
+      "type_id": 3691,
+      "name": "Synthetic Oil",
+      "factories": 3
+    },
+    {
+      "type_id": 9838,
+      "name": "Superconductors",
+      "factories": 3
+    },
+    {
+      "type_id": null,
+      "name": "Basic Industry Facility",
+      "factories": 11
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "tier": "p1_to_p2",
+  "product": {
+    "type_id": 3691,
+    "name": "Synthetic Oil"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 3691,
+      "name": "Synthetic Oil",
+      "factories": 18
+    }
+  ],
+  "schematic": {
+    "output_quantity": 5,
+    "cycle_seconds": 3600,
+    "inputs": [
+      {
+        "type_id": 2390,
+        "name": "Electrolytes",
+        "quantity": 40
+      },
+      {
+        "type_id": 3683,
+        "name": "Oxygen",
+        "quantity": 40
+      }
+    ]
+  }
+}

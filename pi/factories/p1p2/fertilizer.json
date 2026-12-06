@@ -1,0 +1,31 @@
+{
+  "tier": "p1_to_p2",
+  "product": {
+    "type_id": 3693,
+    "name": "Fertilizer"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 3693,
+      "name": "Fertilizer",
+      "factories": 18
+    }
+  ],
+  "schematic": {
+    "output_quantity": 5,
+    "cycle_seconds": 3600,
+    "inputs": [
+      {
+        "type_id": 2393,
+        "name": "Bacteria",
+        "quantity": 40
+      },
+      {
+        "type_id": 2395,
+        "name": "Proteins",
+        "quantity": 40
+      }
+    ]
+  }
+}

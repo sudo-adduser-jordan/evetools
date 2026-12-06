@@ -1,0 +1,25 @@
+{
+  "tier": "p1_to_p3",
+  "product": {
+    "type_id": 2345,
+    "name": "Camera Drones"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 2345,
+      "name": "Camera Drones",
+      "factories": 6
+    },
+    {
+      "type_id": 3697,
+      "name": "Silicate Glass",
+      "factories": 6
+    },
+    {
+      "type_id": 9830,
+      "name": "Rocket Fuel",
+      "factories": 6
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "tier": "p1_to_p3",
+  "product": {
+    "type_id": 2360,
+    "name": "Industrial Explosives"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 2360,
+      "name": "Industrial Explosives",
+      "factories": 6
+    },
+    {
+      "type_id": 3693,
+      "name": "Fertilizer",
+      "factories": 6
+    },
+    {
+      "type_id": 3695,
+      "name": "Polytextiles",
+      "factories": 6
+    }
+  ]
+}

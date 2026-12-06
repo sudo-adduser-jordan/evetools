@@ -1,0 +1,25 @@
+{
+  "tier": "p1_to_p3",
+  "product": {
+    "type_id": 17392,
+    "name": "Data Chips"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 17392,
+      "name": "Data Chips",
+      "factories": 6
+    },
+    {
+      "type_id": 2312,
+      "name": "Supertensile Plastics",
+      "factories": 6
+    },
+    {
+      "type_id": 2327,
+      "name": "Microfiber Shielding",
+      "factories": 6
+    }
+  ]
+}

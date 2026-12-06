@@ -1,0 +1,36 @@
+{
+  "tier": "p2_to_p3",
+  "product": {
+    "type_id": 2349,
+    "name": "Supercomputers"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 2349,
+      "name": "Supercomputers",
+      "factories": 18
+    }
+  ],
+  "schematic": {
+    "output_quantity": 3,
+    "cycle_seconds": 5400,
+    "inputs": [
+      {
+        "type_id": 2328,
+        "name": "Water-Cooled CPU",
+        "quantity": 10
+      },
+      {
+        "type_id": 9832,
+        "name": "Coolant",
+        "quantity": 10
+      },
+      {
+        "type_id": 9836,
+        "name": "Consumer Electronics",
+        "quantity": 10
+      }
+    ]
+  }
+}

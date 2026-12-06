@@ -1,0 +1,35 @@
+{
+  "tier": "p0_to_p3",
+  "product": {
+    "type_id": 2348,
+    "name": "Gel-Matrix Biopaste"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 2348,
+      "name": "Gel-Matrix Biopaste",
+      "factories": 1
+    },
+    {
+      "type_id": 2317,
+      "name": "Oxides",
+      "factories": 2
+    },
+    {
+      "type_id": 2329,
+      "name": "Biocells",
+      "factories": 2
+    },
+    {
+      "type_id": 9838,
+      "name": "Superconductors",
+      "factories": 2
+    },
+    {
+      "type_id": null,
+      "name": "Basic Industry Facility",
+      "factories": 11
+    }
+  ]
+}

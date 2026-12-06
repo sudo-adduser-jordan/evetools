@@ -1,0 +1,25 @@
+{
+  "tier": "p1_to_p3",
+  "product": {
+    "type_id": 9834,
+    "name": "Guidance Systems"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 9834,
+      "name": "Guidance Systems",
+      "factories": 6
+    },
+    {
+      "type_id": 2328,
+      "name": "Water-Cooled CPU",
+      "factories": 6
+    },
+    {
+      "type_id": 9840,
+      "name": "Transmitter",
+      "factories": 6
+    }
+  ]
+}
