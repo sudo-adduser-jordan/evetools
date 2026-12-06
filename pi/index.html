@@ -787,10 +787,10 @@ function columns() {
     { key: "p2", label: "P2 intermediates", get: null },
     { key: "inputs", label: label + " inputs (daily)", get: null },
     { key: "profit", label: "Daily profit", num: true, get: rowProfit, fmt: formatIsk },
+    { key: "revenue", label: "Daily revenue", num: true, get: rowRevenue, fmt: formatIsk },
     { key: "margin", label: "Margin", num: true, get: rowMargin },
     { key: "output", label: "Daily output", num: true, get: (r) => r.outputQtyPerDay, fmt: fmt0 },
     { key: "inputCost", label: "Daily " + label + " cost", num: true, get: (r) => r.totalDailyInputCost, fmt: fmt0 },
-    { key: "revenue", label: "Daily revenue", num: true, get: rowRevenue, fmt: formatIsk },
   ];
   if (tax) cols.push({ key: "dailytax", label: "Tax", num: true, get: rowTaxTotal, fmt: formatIsk });
   return cols;
