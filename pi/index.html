@@ -226,10 +226,10 @@ td .icon{width:32px;height:32px;border-radius:2px;background:#04070c;border:1px 
   </div>
 
   <section class="stats" id="stats" aria-label="Factory planet highlights">
-    <div class="stat"><span class="stat-label">Total products</span><span class="stat-value" id="statTotal">—</span><span class="stat-sub" id="statTotalSub"></span></div>
-    <div class="stat"><span class="stat-label">Profitable products</span><span class="stat-value" id="statProfit">—</span><span class="stat-sub" id="statProfitSub"></span></div>
-    <div class="stat"><span class="stat-label">Best daily profit / planet</span><span class="stat-value" id="statBest">—</span><span class="stat-sub" id="statBestSub"></span></div>
-    <div class="stat"><span class="stat-label">Best margin</span><span class="stat-value" id="statMargin">—</span><span class="stat-sub" id="statMarginSub"></span></div>
+    <div class="stat"><span class="stat-label" id="statTotalLabel">Total products</span><span class="stat-value" id="statTotal">—</span><span class="stat-sub" id="statTotalSub"></span></div>
+    <div class="stat"><span class="stat-label" id="statProfitLabel">Profitable products</span><span class="stat-value" id="statProfit">—</span><span class="stat-sub" id="statProfitSub"></span></div>
+    <div class="stat"><span class="stat-label" id="statBestLabel">Best daily profit / planet</span><span class="stat-value" id="statBest">—</span><span class="stat-sub" id="statBestSub"></span></div>
+    <div class="stat"><span class="stat-label" id="statMarginLabel">Best margin</span><span class="stat-value" id="statMargin">—</span><span class="stat-sub" id="statMarginSub"></span></div>
   </section>
 
   <section class="panel">
@@ -941,8 +941,7 @@ function applyView() {
   if (state.page >= pages) state.page = pages - 1;
   renderHead();
   renderPage();
-  if (state.tier === "extraction") $("stats").style.display = "none";
-  else { $("stats").style.display = ""; renderStats(rows); }
+  renderStats(rows);
   const when = state.pricesAt ? " · prices <b>" + esc(String(state.pricesAt).replace("T", " ").replace("Z", " UTC")) + "</b>" : "";
   const shown = rows.length, total = state.rows.length;
   setStatus("<b>" + esc(TIERS[state.tier] || state.tier) + "</b> · " +
@@ -951,7 +950,25 @@ function applyView() {
     "<b>" + numFmt.format(shown) + "</b> of " + numFmt.format(total) + " products" + when);
 }
 
+function setStat(vId, sId, value, sub, title, toneCls) {
+  const el = $(vId);
+  el.innerHTML = value;
+  el.title = title || "";
+  el.classList.toggle("tone-good", toneCls === "good");
+  el.classList.toggle("tone-bad", toneCls === "bad");
+  $(sId).textContent = sub || "";
+  $(sId).title = sub || "";
+}
+function setStatLabels(best, profit, total, margin) {
+  $("statBestLabel").textContent = best;
+  $("statProfitLabel").textContent = profit;
+  $("statTotalLabel").textContent = total;
+  $("statMarginLabel").textContent = margin;
+}
+
 function renderStats(rows) {
+  if (state.tier === "extraction") return renderExtractionStats(rows);
+  setStatLabels("Best daily profit / planet", "Profitable products", "Total products", "Best margin");
   let best = null, bestMargin = null, profitable = 0;
   for (const r of rows) {
     const profit = rowProfit(r), m = rowMargin(r);
@@ -959,24 +976,38 @@ function renderStats(rows) {
     if (m != null && isFinite(m) && (bestMargin == null || m > bestMargin)) bestMargin = m;
     if (profit > 0) profitable++;
   }
-  const set = (vId, sId, value, sub, title, toneCls) => {
-    const el = $(vId);
-    el.innerHTML = value;
-    el.title = title || "";
-    el.classList.toggle("tone-good", toneCls === "good");
-    el.classList.toggle("tone-bad", toneCls === "bad");
-    $(sId).textContent = sub || "";
-    $(sId).title = sub || "";
-  };
-  if (best) set("statBest", "statBestSub", esc(best.outputName) + '<br><span class="num">' + esc(formatIsk(rowProfit(best))) + "</span>",
+  if (best) setStat("statBest", "statBestSub", esc(best.outputName) + '<br><span class="num">' + esc(formatIsk(rowProfit(best))) + "</span>",
     "×" + (best.kind === "step" ? best.factorySlots : best.factorySlots) + " factory slots", best.outputName, rowProfit(best) > 0 ? "good" : "bad");
-  else set("statBest", "statBestSub", "—", "");
-  set("statProfit", "statProfitSub", '<span class="num">' + numFmt.format(profitable) + "</span>",
+  else setStat("statBest", "statBestSub", "—", "");
+  setStat("statProfit", "statProfitSub", '<span class="num">' + numFmt.format(profitable) + "</span>",
     profitable === 1 ? "product" : "products", "", profitable > 0 ? "good" : "");
-  set("statTotal", "statTotalSub", '<span class="num">' + numFmt.format(rows.length) + "</span>",
+  setStat("statTotal", "statTotalSub", '<span class="num">' + numFmt.format(rows.length) + "</span>",
     state.tier.split("_to_").join(" → "), "");
-  if (bestMargin != null) set("statMargin", "statMarginSub", '<span class="num">' + bestMargin.toFixed(1) + "%</span>", "", "", bestMargin >= 0 ? "good" : "bad");
-  else set("statMargin", "statMarginSub", "—", "");
+  if (bestMargin != null) setStat("statMargin", "statMarginSub", '<span class="num">' + bestMargin.toFixed(1) + "%</span>", "", "", bestMargin >= 0 ? "good" : "bad");
+  else setStat("statMargin", "statMarginSub", "—", "");
+}
+
+function renderExtractionStats(rows) {
+  const buy = isBuy();
+  setStatLabels(buy ? "Best P0 buy" : "Best P0 sell", "Positive spread", "Total products", "Best spread");
+  let best = null, bestPrice = -Infinity, bestMargin = null, profitable = 0;
+  for (const r of rows) {
+    const price = buy ? r.buy : r.sell;
+    if (price != null && price > bestPrice) { best = r; bestPrice = price; }
+    if (r.sell != null && r.buy != null) {
+      const spread = r.sell - r.buy;
+      if (spread > 0) profitable++;
+      if (r.buy > 0 && (bestMargin == null || (spread / r.buy) * 100 > bestMargin)) bestMargin = (spread / r.buy) * 100;
+    }
+  }
+  if (best) setStat("statBest", "statBestSub", esc(best.outputName) + '<br><span class="num">' + esc(formatIsk(bestPrice)) + "</span>",
+    "per unit", best.outputName, bestPrice > 0 ? "good" : "bad");
+  else setStat("statBest", "statBestSub", "—", "");
+  setStat("statProfit", "statProfitSub", '<span class="num">' + numFmt.format(profitable) + "</span>",
+    profitable === 1 ? "product" : "products", "", profitable > 0 ? "good" : "");
+  setStat("statTotal", "statTotalSub", '<span class="num">' + numFmt.format(rows.length) + "</span>", "P0 materials", "");
+  if (bestMargin != null) setStat("statMargin", "statMarginSub", '<span class="num">' + bestMargin.toFixed(1) + "%</span>", "", "", bestMargin >= 0 ? "good" : "bad");
+  else setStat("statMargin", "statMarginSub", "—", "");
 }
 
 function renderHead() {
