@@ -254,6 +254,13 @@ tr.line-strong td{font-weight:600;color:var(--text)}
         </div>
       </div>
       <div class="field">
+        <label class="tier-label">Valuation basis</label>
+        <div class="seg" role="group" aria-label="Valuation basis">
+          <button type="button" id="modeSell" aria-pressed="true">Sell value</button>
+          <button type="button" id="modeBuy" aria-pressed="false">Buy cost</button>
+        </div>
+      </div>
+      <div class="field">
         <label for="regionSel">Price region</label>
         <select id="regionSel"><option value="">Loading regions…</option></select>
       </div>
@@ -283,7 +290,7 @@ tr.line-strong td{font-weight:600;color:var(--text)}
     <span id="pageInfo"></span>
     <button type="button" class="btn ghost" id="nextPage">Next &#8594;</button>
   </div>
-  <p class="muted small">Prices come from the stored order snapshots of the selected region. Inputs use buy-order prices, outputs use sell-order prices (median fallback shown as ~). Recipe quantities are the standard PI schematics. A factory planet has no extractors: planet figures assume 18 factory slots. PI tax is estimated on market value; the game charges it on NPC base prices.</p>
+  <p class="muted small">Prices come from the stored order snapshots of the selected region. Inputs use buy-order prices; outputs use sell-order prices in Sell value mode and buy-order prices in Buy cost mode (median fallback shown as ~). Recipe quantities are the standard PI schematics. A factory planet has no extractors: planet figures assume 18 factory slots. PI tax is estimated on market value; the game charges it on NPC base prices.</p>
 
   <footer class="legal">
     EVE Online and the EVE logo are the registered trademarks of CCP hf. All rights are reserved worldwide.
@@ -445,6 +452,7 @@ const AIF_BY_OUT = new Map(S_P1_P2.map((s) => [s[0], s]));
 
 const state = {
   tier: "p2_to_p3",
+  mode: "sell",
   regionId: FORGE,
   tax: 0,
   regions: [],
@@ -534,14 +542,17 @@ function calcSimple(schematics, prices, tax) {
     const dOut = sellVal * cpd * FACTORY_SLOTS;
     const dProfit = dFac * FACTORY_SLOTS, dProfitBuy = dFacBuy * FACTORY_SLOTS;
     const t = applyTax(dCost, dOut, dProfit, tax);
+    const tb = applyTax(dCost, buyVal * cpd * FACTORY_SLOTS, dProfitBuy, tax);
     out.push({
       kind: "step", outputTypeId: oid, outputName: typeName(oid) || oname, outputQty: oqty, cycleTime: cycle,
       inputs: rows, totalInputCost: total, outputSellMin: sell, outputBuyMax: buy, outputPriceSource: source,
       outputSellValue: sellVal, outputBuyValue: buyVal, profitPerCycleSell: pSell, profitPerCycleBuy: pBuy,
       marginSell: total > 0 ? (pSell / total) * 100 : null,
+      marginBuy: total > 0 ? (pBuy / total) * 100 : null,
       cyclesPerDay: cpd, dailyProfitPerFactory: dFac, dailyProfitBuyPerFactory: dFacBuy, factorySlots: FACTORY_SLOTS,
       dailyInputCostPlanet: dCost, dailyOutputSellPlanet: dOut, dailyProfitSellPlanet: dProfit, dailyProfitBuyPlanet: dProfitBuy,
       pricesAvailable: ok, dailyImportTax: t.it, dailyExportTax: t.et, dailyTaxTotal: t.total, dailyProfitAfterTax: t.after,
+      dailyImportTaxBuy: tb.it, dailyExportTaxBuy: tb.et, dailyTaxTotalBuy: tb.total, dailyProfitAfterTaxBuy: tb.after,
     });
   }
   out.sort((a, b) => b.dailyProfitPerFactory - a.dailyProfitPerFactory);
@@ -586,6 +597,7 @@ function p1ToP3Plan(p3, prices, tax) {
   const sv = sell != null ? sell * effOut : 0, bv = buy != null ? buy * effOut : 0;
   const pSell = sv - cost, pBuy = bv - cost;
   const t = applyTax(cost, sv, pSell, tax);
+  const tb = applyTax(cost, bv, pBuy, tax);
   return {
     kind: "p1", outputTypeId: oid, outputName: typeName(oid), outputQtyPerDay: effOut, factorySlots: FACTORY_SLOTS,
     factorySplit: { p3: p3Fac }, p2Inputs: inputs.map(([pid], i) => ({
@@ -594,8 +606,10 @@ function p1ToP3Plan(p3, prices, tax) {
     dailyInputs: daily, totalDailyInputCost: cost, sellMin: sell, buyMax: buy, priceSource: source,
     dailySellValue: sv, dailyBuyValue: bv, dailyProfitSell: pSell, dailyProfitBuy: pBuy,
     marginSell: cost > 0 ? (pSell / cost) * 100 : null,
+    marginBuy: cost > 0 ? (pBuy / cost) * 100 : null,
     dailyImportValue: cost, dailyExportValue: sv, pricesAvailable: ok,
     dailyImportTax: t.it, dailyExportTax: t.et, dailyTaxTotal: t.total, dailyProfitAfterTax: t.after,
+    dailyImportTaxBuy: tb.it, dailyExportTaxBuy: tb.et, dailyTaxTotalBuy: tb.total, dailyProfitAfterTaxBuy: tb.after,
   };
 }
 
@@ -691,6 +705,7 @@ function p0ToP3Plan(p3, prices, tax) {
   const sv = sell != null ? sell * effOut : 0, bv = buy != null ? buy * effOut : 0;
   const pSell = sv - cost, pBuy = bv - cost;
   const t = applyTax(cost, sv, pSell, tax);
+  const tb = applyTax(cost, bv, pBuy, tax);
   return {
     kind: "p0", outputTypeId: oid, outputName: typeName(oid), outputQtyPerDay: effOut, factorySlots: FACTORY_SLOTS,
     factorySplit: { p3: 1, bifTotal: BIF }, p1Intermediates: p1Inter,
@@ -700,8 +715,10 @@ function p0ToP3Plan(p3, prices, tax) {
     dailyInputs: daily, totalDailyInputCost: cost, sellMin: sell, buyMax: buy, priceSource: source,
     dailySellValue: sv, dailyBuyValue: bv, dailyProfitSell: pSell, dailyProfitBuy: pBuy,
     marginSell: cost > 0 ? (pSell / cost) * 100 : null,
+    marginBuy: cost > 0 ? (pBuy / cost) * 100 : null,
     dailyImportValue: cost, dailyExportValue: sv, pricesAvailable: ok,
     dailyImportTax: t.it, dailyExportTax: t.et, dailyTaxTotal: t.total, dailyProfitAfterTax: t.after,
+    dailyImportTaxBuy: tb.it, dailyExportTaxBuy: tb.et, dailyTaxTotalBuy: tb.total, dailyProfitAfterTaxBuy: tb.after,
   };
 }
 
@@ -716,8 +733,19 @@ function calcChain(tier, prices, tax) {
 }
 
 function isChain(tier) { return tier === "p1_to_p3" || tier === "p0_to_p3"; }
-function rowProfit(r) { return r.kind === "step" ? (state.tax > 0 ? r.dailyProfitAfterTax : r.dailyProfitSellPlanet) : (state.tax > 0 ? r.dailyProfitAfterTax : r.dailyProfitSell); }
-function rowMargin(r) { return r.marginSell; }
+function isBuy() { return state.mode === "buy"; }
+function rowProfit(r) {
+  const tax = state.tax > 0;
+  if (r.kind === "step") {
+    if (tax) return isBuy() ? r.dailyProfitAfterTaxBuy : r.dailyProfitAfterTax;
+    return isBuy() ? r.dailyProfitBuyPlanet : r.dailyProfitSellPlanet;
+  }
+  if (tax) return isBuy() ? r.dailyProfitAfterTaxBuy : r.dailyProfitAfterTax;
+  return isBuy() ? r.dailyProfitBuy : r.dailyProfitSell;
+}
+function rowMargin(r) { return isBuy() ? r.marginBuy : r.marginSell; }
+function rowRevenue(r) { return isBuy() ? r.dailyBuyValue : r.dailySellValue; }
+function rowTaxTotal(r) { return isBuy() ? r.dailyTaxTotalBuy : r.dailyTaxTotal; }
 function rowInputCost(r) { return r.kind === "step" ? r.totalInputCost : r.totalDailyInputCost; }
 
 function columns() {
@@ -729,12 +757,12 @@ function columns() {
       { key: "inputCost", label: "Input cost", num: true, get: (r) => r.totalInputCost, fmt: fmt0 },
       { key: "sell", label: "Sell (ea)", num: true, get: (r) => r.outputSellMin, fmt: fmt0 },
       { key: "buy", label: "Buy (ea)", num: true, get: (r) => r.outputBuyMax, fmt: fmt0 },
-      { key: "cycle", label: "Profit / cycle", num: true, get: (r) => r.profitPerCycleSell, fmt: formatIsk },
-      { key: "factory", label: "Daily / factory", num: true, get: (r) => r.dailyProfitPerFactory, fmt: formatIsk },
-      { key: "profit", label: "Daily / planet (×18)", num: true, get: (r) => (tax ? r.dailyProfitAfterTax : r.dailyProfitSellPlanet), fmt: formatIsk },
+      { key: "cycle", label: "Profit / cycle", num: true, get: (r) => (isBuy() ? r.profitPerCycleBuy : r.profitPerCycleSell), fmt: formatIsk },
+      { key: "factory", label: "Daily / factory", num: true, get: (r) => (isBuy() ? r.dailyProfitBuyPerFactory : r.dailyProfitPerFactory), fmt: formatIsk },
+      { key: "profit", label: "Daily / planet (×18)", num: true, get: rowProfit, fmt: formatIsk },
     ];
-    if (tax) cols.push({ key: "dailytax", label: "Daily tax", num: true, get: (r) => r.dailyTaxTotal, fmt: formatIsk });
-    cols.push({ key: "margin", label: "Margin", num: true, get: (r) => r.marginSell });
+    if (tax) cols.push({ key: "dailytax", label: "Daily tax", num: true, get: rowTaxTotal, fmt: formatIsk });
+    cols.push({ key: "margin", label: "Margin", num: true, get: rowMargin });
     return cols;
   }
   const label = state.tier === "p0_to_p3" ? "P0" : "P1";
@@ -745,11 +773,11 @@ function columns() {
     { key: "inputs", label: label + " inputs (daily)", get: null },
     { key: "output", label: "Daily output", num: true, get: (r) => r.outputQtyPerDay, fmt: fmt0 },
     { key: "inputCost", label: "Daily " + label + " cost", num: true, get: (r) => r.totalDailyInputCost, fmt: fmt0 },
-    { key: "revenue", label: "Daily revenue", num: true, get: (r) => r.dailySellValue, fmt: formatIsk },
-    { key: "profit", label: "Daily profit", num: true, get: (r) => (tax ? r.dailyProfitAfterTax : r.dailyProfitSell), fmt: formatIsk },
+    { key: "revenue", label: "Daily revenue", num: true, get: rowRevenue, fmt: formatIsk },
+    { key: "profit", label: "Daily profit", num: true, get: rowProfit, fmt: formatIsk },
   ];
-  if (tax) cols.push({ key: "dailytax", label: "Tax", num: true, get: (r) => r.dailyTaxTotal, fmt: formatIsk });
-  cols.push({ key: "margin", label: "Margin", num: true, get: (r) => r.marginSell });
+  if (tax) cols.push({ key: "dailytax", label: "Tax", num: true, get: rowTaxTotal, fmt: formatIsk });
+  cols.push({ key: "margin", label: "Margin", num: true, get: rowMargin });
   return cols;
 }
 function orderedColumns() {
@@ -1001,9 +1029,12 @@ function stepDetail(r, span) {
   h += line("Daily profit / planet (buy)", isk(r.dailyProfitBuyPlanet), tone(r.dailyProfitBuyPlanet), true);
   if (state.tax > 0) {
     h += line("Daily import tax (" + inTier + ", " + state.tax + "%)", isk(r.dailyImportTax), "text-tax");
-    h += line("Daily export tax (" + outTier + ", " + state.tax + "%)", isk(r.dailyExportTax), "text-tax");
-    h += line("Total daily tax", isk(r.dailyTaxTotal), "text-tax");
-    h += line("Net daily profit / planet", isk(r.dailyProfitAfterTax), tone(r.dailyProfitAfterTax), true);
+    h += line("Daily export tax (sell, " + outTier + ", " + state.tax + "%)", isk(r.dailyExportTax), "text-tax");
+    h += line("Daily export tax (buy, " + outTier + ", " + state.tax + "%)", isk(r.dailyExportTaxBuy), "text-tax");
+    h += line("Total daily tax (sell)", isk(r.dailyTaxTotal), "text-tax");
+    h += line("Total daily tax (buy)", isk(r.dailyTaxTotalBuy), "text-tax");
+    h += line("Net daily profit / planet (sell)", isk(r.dailyProfitAfterTax), tone(r.dailyProfitAfterTax), true);
+    h += line("Net daily profit / planet (buy)", isk(r.dailyProfitAfterTaxBuy), tone(r.dailyProfitAfterTaxBuy), true);
   }
   return h + "</tbody></table></div></div></td></tr>";
 }
@@ -1039,10 +1070,13 @@ function chainDetail(r, span) {
   h += line("Daily profit (buy)", isk(r.dailyProfitBuy), tone(r.dailyProfitBuy), true);
   if (state.tax > 0) {
     h += line("Daily import value (" + label + ")", isk(r.dailyImportValue));
-    h += line("Daily export value (P3)", isk(r.dailyExportValue));
+    h += line("Daily export value (P3, sell)", isk(r.dailyExportValue));
+    h += line("Daily export value (P3, buy)", isk(r.dailyBuyValue));
     h += line("Daily import tax (" + state.tax + "%)", isk(r.dailyImportTax), "text-tax");
-    h += line("Daily export tax (" + state.tax + "%)", isk(r.dailyExportTax), "text-tax");
-    h += line("Net daily profit", isk(r.dailyProfitAfterTax), tone(r.dailyProfitAfterTax), true);
+    h += line("Daily export tax (sell, " + state.tax + "%)", isk(r.dailyExportTax), "text-tax");
+    h += line("Daily export tax (buy, " + state.tax + "%)", isk(r.dailyExportTaxBuy), "text-tax");
+    h += line("Net daily profit (sell)", isk(r.dailyProfitAfterTax), tone(r.dailyProfitAfterTax), true);
+    h += line("Net daily profit (buy)", isk(r.dailyProfitAfterTaxBuy), tone(r.dailyProfitAfterTaxBuy), true);
   }
   h += line("P3 factories", r.factorySplit.p3);
   r.p2Inputs.forEach((p2, n) => { h += line("P2-" + "ABCDEFG"[n] + " factories: " + p2.name, p2.factories); });
@@ -1082,12 +1116,12 @@ function renderPage() {
       } else if (c.key === "p2") {
         html += "<td>" + r.p2Inputs.map((p2) => pill(p2.typeId, esc(p2.name) + " (" + p2.factories + " fac.)")).join("") + "</td>";
       } else if (c.key === "margin") {
-        html += "<td>" + marginCell(r.marginSell) + "</td>";
+        html += "<td>" + marginCell(rowMargin(r)) + "</td>";
       } else if (c.key === "profit") {
-        const v = chain ? (state.tax > 0 ? r.dailyProfitAfterTax : r.dailyProfitSell) : (state.tax > 0 ? r.dailyProfitAfterTax : r.dailyProfitSellPlanet);
+        const v = rowProfit(r);
         html += '<td class="num ' + tone(v) + '"><strong>' + isk(v) + "</strong></td>";
       } else if (c.key === "dailytax") {
-        html += '<td class="num text-tax">' + isk(r.dailyTaxTotal) + "</td>";
+        html += '<td class="num text-tax">' + isk(rowTaxTotal(r)) + "</td>";
       } else {
         const v = c.get(r);
         html += '<td class="' + (c.num ? "num" : "") + '">' + esc(c.fmt ? c.fmt(v) : (v == null ? "—" : v)) + "</td>";
@@ -1114,7 +1148,7 @@ function renderPage() {
 function persist() {
   try {
     localStorage.setItem("evetools.pi", JSON.stringify({
-      tier: state.tier, regionId: state.regionId, tax: taxIn.value,
+      tier: state.tier, mode: state.mode, regionId: state.regionId, tax: taxIn.value,
       order: state.order || null,
       q: $("fSearch").value,
     }));
@@ -1124,6 +1158,7 @@ function restore() {
   try {
     const s = JSON.parse(localStorage.getItem("evetools.pi") || "{}");
     if (s.tier && TIERS[s.tier]) { state.tier = s.tier; }
+    if (s.mode === "sell" || s.mode === "buy") state.mode = s.mode;
     if (s.regionId) state.regionId = Number(s.regionId);
     if (s.tax != null) taxIn.value = s.tax;
     if (Array.isArray(s.order) && s.order.length) state.order = s.order.filter((k) => typeof k === "string");
@@ -1143,6 +1178,8 @@ function syncTax() {
 let taxTimer = null;
 async function init() {
   restore();
+  $("modeSell").setAttribute("aria-pressed", String(state.mode === "sell"));
+  $("modeBuy").setAttribute("aria-pressed", String(state.mode === "buy"));
   syncTax();
   syncTierButtons();
   try {
@@ -1161,6 +1198,16 @@ tierSeg.querySelectorAll("button[data-tier]").forEach((b) => {
   });
 });
 regionSel.addEventListener("change", () => { state.regionId = Number(regionSel.value); persist(); reload(); });
+function setMode(mode) {
+  state.mode = mode;
+  $("modeSell").setAttribute("aria-pressed", String(mode === "sell"));
+  $("modeBuy").setAttribute("aria-pressed", String(mode === "buy"));
+  persist();
+  state.page = 0;
+  applyView();
+}
+$("modeSell").addEventListener("click", () => setMode("sell"));
+$("modeBuy").addEventListener("click", () => setMode("buy"));
 taxIn.addEventListener("input", () => {
   clearTimeout(taxTimer);
   taxTimer = setTimeout(() => { syncTax(); persist(); reload(); }, 400);
