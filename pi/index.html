@@ -1080,7 +1080,7 @@ function renderPage() {
         if (r.kind === "p0") s += '<span class="pill">' + r.factorySplit.bifTotal + "× BIF</span>";
         html += '<td class="small">' + s + "</td>";
       } else if (c.key === "p2") {
-        html += "<td>" + r.p2Inputs.map((p2) => pill(p2.typeId, esc(p2.name) + " (" + p2.factories + " fac.)")).join("") + "</td>";
+        html += "<td>" + r.p2Inputs.map((p2) => pill(p2.typeId, esc(p2.name) + " ×" + p2.factories + " factories")).join("") + "</td>";
       } else if (c.key === "refines") {
         html += "<td>" + pill(r.p1TypeId, (r.p1Sell == null && r.p1Buy == null ? "⚠ " : "") + approx(r.p1Source) + esc(r.p1Name)) + "</td>";
       } else if (c.key === "margin") {
