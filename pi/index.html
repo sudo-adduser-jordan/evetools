@@ -838,11 +838,6 @@ function marginCell(pct) {
 function warnCell(r) {
   return r.pricesAvailable ? "" : '<div class="small warn">⚠ Missing price data</div>';
 }
-function cycleLabel(s) {
-  if (s < 3600) return (s / 60).toFixed(0) + " min";
-  if (s < 86400) return (s / 3600).toFixed(1) + " hr";
-  return (s / 86400).toFixed(1) + " day";
-}
 
 async function loadStatic() {
   if (staticCache) return staticCache;
@@ -1071,11 +1066,7 @@ function renderPage() {
     html += "<tr>";
     for (const c of cols) {
       if (c.key === "product") {
-        const sub = r.kind === "raw"
-          ? warnCell(r)
-          : chain
-            ? warnCell(r)
-            : '<div class="muted small">×' + r.outputQty + " per cycle · " + cycleLabel(r.cycleTime) + "</div>" + warnCell(r);
+        const sub = warnCell(r);
         html += '<td class="item"><a href="' + esc(marketUrl(r.outputTypeId)) + '" target="_blank" rel="noopener noreferrer" title="Open in EVE Market Browser">' +
           icon(r.outputTypeId, 32) + "<strong>" + esc(r.outputName) + "</strong></a>" + sub + "</td>";
       } else if (c.key === "inputs") {
