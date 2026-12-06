@@ -764,9 +764,9 @@ function columns() {
   if (state.tier === "extraction") {
     return [
       { key: "product", label: "P0 product", get: (r) => r.outputName },
+      { key: "refines", label: "Refines to", get: null },
       { key: "sell", label: "Sell (ea)", num: true, get: (r) => r.sell, fmt: fmtPrice },
       { key: "buy", label: "Buy (ea)", num: true, get: (r) => r.buy, fmt: fmtPrice },
-      { key: "refines", label: "Refines to", get: null },
       { key: "p1sell", label: "P1 sell (ea)", num: true, get: (r) => r.p1Sell, fmt: fmtPrice },
       { key: "p1buy", label: "P1 buy (ea)", num: true, get: (r) => r.p1Buy, fmt: fmtPrice },
     ];
