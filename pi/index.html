@@ -365,6 +365,7 @@ function formatIsk(value) {
    presented with the lp/ table shell and fed by the local prices + names snapshots. */
 const DATA = "../data/";
 const PAGE_SIZE = 100;
+const ORDER_VERSION = 2;
 const FORGE = 10000002;
 const FACTORY_SLOTS = 18;
 const DAY = 86400;
@@ -786,9 +787,9 @@ function columns() {
     { key: "p2", label: "P2 intermediates", get: null },
     { key: "inputs", label: label + " inputs (daily)", get: null },
     { key: "profit", label: "Daily profit", num: true, get: rowProfit, fmt: formatIsk },
+    { key: "margin", label: "Margin", num: true, get: rowMargin },
     { key: "output", label: "Daily output", num: true, get: (r) => r.outputQtyPerDay, fmt: fmt0 },
     { key: "inputCost", label: "Daily " + label + " cost", num: true, get: (r) => r.totalDailyInputCost, fmt: fmt0 },
-    { key: "margin", label: "Margin", num: true, get: rowMargin },
     { key: "revenue", label: "Daily revenue", num: true, get: rowRevenue, fmt: formatIsk },
   ];
   if (tax) cols.push({ key: "dailytax", label: "Tax", num: true, get: rowTaxTotal, fmt: formatIsk });
@@ -1115,7 +1116,7 @@ function persist() {
   try {
     localStorage.setItem("evetools.pi", JSON.stringify({
       tier: state.tier, mode: state.mode, regionId: state.regionId, tax: taxIn.value,
-      order: state.order || null,
+      order: state.order || null, orderV: ORDER_VERSION,
       q: $("fSearch").value,
     }));
   } catch (e) { /* private mode */ }
@@ -1127,7 +1128,7 @@ function restore() {
     if (s.mode === "sell" || s.mode === "buy") state.mode = s.mode;
     if (s.regionId) state.regionId = Number(s.regionId);
     if (s.tax != null) taxIn.value = s.tax;
-    if (Array.isArray(s.order) && s.order.length) state.order = s.order.filter((k) => typeof k === "string");
+    if (s.orderV === ORDER_VERSION && Array.isArray(s.order) && s.order.length) state.order = s.order.filter((k) => typeof k === "string");
     if (s.q != null) $("fSearch").value = s.q;
   } catch (e) { /* ignore */ }
 }
