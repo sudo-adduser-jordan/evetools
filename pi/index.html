@@ -172,6 +172,7 @@ thead th{
 }
 thead th:hover{color:var(--cyan)}
 thead th.num,tbody td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+thead th.center,tbody td.center{text-align:center}
 thead th .arrow{color:var(--cyan)}
 thead th[draggable="true"]{cursor:grab}
 thead th.dragging{opacity:.35;cursor:grabbing}
@@ -1091,7 +1092,7 @@ function renderHead() {
   const cols = orderedColumns();
   headRow.innerHTML = cols.map((c) => {
     const arrow = c.key === state.sortKey ? ' <span class="arrow">' + (state.sortDir === 1 ? "▲" : "▼") + "</span>" : "";
-    return '<th draggable="true" data-key="' + c.key + '" class="' + (c.num ? "num" : "") + '" title="Drag to reorder · click to sort by ' + esc(c.label) + '">' + esc(c.label) + arrow + "</th>";
+    return '<th draggable="true" data-key="' + c.key + '" class="' + (c.num ? "num" : "") + (c.key === "margin" ? " center" : "") + '" title="Drag to reorder · click to sort by ' + esc(c.label) + '">' + esc(c.label) + arrow + "</th>";
   }).join("");
   let dragKey = null;
   headRow.querySelectorAll("th").forEach((th) => {
@@ -1162,7 +1163,7 @@ function renderPage() {
           ? '<button type="button" class="copy" disabled title="Extraction has no factory layout">Copy</button>'
           : '<button type="button" class="copy" data-copy="' + esc(layoutPath(r)) + '">Copy</button>') + "</td>";
       } else if (c.key === "margin") {
-        html += "<td>" + marginCell(rowMargin(r)) + "</td>";
+        html += '<td class="center">' + marginCell(rowMargin(r)) + "</td>";
       } else if (c.key === "profit") {
         const v = c.get(r);
         html += '<td class="num ' + tone(v) + '"><strong>' + isk(v) + "</strong></td>";
