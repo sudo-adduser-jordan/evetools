@@ -242,6 +242,7 @@ td .icon{width:32px;height:32px;border-radius:2px;background:#04070c;border:1px 
           <button type="button" data-tier="p3_to_p4" role="tab" aria-selected="false" aria-pressed="false">P3 → P4</button>
           <button type="button" data-tier="p1_to_p3" role="tab" aria-selected="false" aria-pressed="false">P1 → P3</button>
           <button type="button" data-tier="p0_to_p3" role="tab" aria-selected="false" aria-pressed="false">P0 → P3</button>
+          <button type="button" data-tier="extraction" role="tab" aria-selected="false" aria-pressed="false">P0 Extraction</button>
         </div>
       </div>
       <div class="field">
@@ -381,6 +382,7 @@ const TIERS = {
   p3_to_p4: "P3 → P4 (Buy P3 materials)",
   p1_to_p3: "P1 → P3 (Single planet, buy P1)",
   p0_to_p3: "P0 → P3 (Single planet, buy P0)",
+  extraction: "P0 Extraction",
 };
 function syncTierButtons() {
   tierSeg.querySelectorAll("button[data-tier]").forEach((b) => {
@@ -391,6 +393,7 @@ function syncTierButtons() {
 }
 
 const INFO = {
+  extraction: "P0 raw materials are produced by an extractor control unit; daily yield depends on the planet and resource. Prices are per unit; 3000 P0 refine into 20 P1.",
   p3_to_p4: "A factory planet has no extractors: it buys P3 materials from the market and uses factories to produce P4 goods. Profit is sell value of the output minus buy cost of the inputs. Planet figures assume 18 factory slots.",
   p1_to_p3: "Buys P1 materials and converts them on a single planet into P3 goods across 18 factory slots: for 2-input P3 products 6 P3 + 6 + 6 P2 factories, for 3-input products 3 P3 + 5 + 5 + 5 P2 factories.",
 };
@@ -460,6 +463,7 @@ const state = {
 let staticCache = null;
 const numFmt = new Intl.NumberFormat("en-US");
 const fmt0 = (v) => (v == null || !isFinite(v) ? "—" : numFmt.format(Math.round(v)));
+const fmtPrice = (v) => (v == null || !isFinite(v) ? "—" : iskFmt.format(Math.round(v * 100) / 100));
 const fmtPct = (v) => (v == null || !isFinite(v) ? "—" : (Math.round(v * 100) / 100).toFixed(1) + "%");
 
 function esc(s) {
@@ -545,6 +549,24 @@ function calcSimple(schematics, prices, tax) {
     });
   }
   out.sort((a, b) => b.dailyProfitPerFactory - a.dailyProfitPerFactory);
+  return out;
+}
+
+function calcExtraction(prices) {
+  const out = [];
+  for (const [p1id, , , , inputs] of S_P0_P1) {
+    const p0id = inputs[0][0];
+    const p0 = priceOutput(prices, p0id);
+    const p1 = priceOutput(prices, p1id);
+    out.push({
+      kind: "raw", outputTypeId: p0id, outputName: typeName(p0id),
+      sell: p0.sell, buy: p0.buy, priceSource: p0.source,
+      p1TypeId: p1id, p1Name: typeName(p1id),
+      p1Sell: p1.sell, p1Buy: p1.buy, p1Source: p1.source,
+      pricesAvailable: p0.sell != null || p0.buy != null,
+    });
+  }
+  out.sort((a, b) => (b.sell || 0) - (a.sell || 0));
   return out;
 }
 
@@ -739,6 +761,16 @@ function rowInputCost(r) { return r.kind === "step" ? r.totalInputCost : r.total
 
 function columns() {
   const tax = state.tax > 0;
+  if (state.tier === "extraction") {
+    return [
+      { key: "product", label: "P0 product", get: (r) => r.outputName },
+      { key: "sell", label: "Sell (ea)", num: true, get: (r) => r.sell, fmt: fmtPrice },
+      { key: "buy", label: "Buy (ea)", num: true, get: (r) => r.buy, fmt: fmtPrice },
+      { key: "refines", label: "Refines to", get: null },
+      { key: "p1sell", label: "P1 sell (ea)", num: true, get: (r) => r.p1Sell, fmt: fmtPrice },
+      { key: "p1buy", label: "P1 buy (ea)", num: true, get: (r) => r.p1Buy, fmt: fmtPrice },
+    ];
+  }
   if (!isChain(state.tier)) {
     const cols = [
       { key: "product", label: "Product", get: (r) => r.outputName },
@@ -873,6 +905,7 @@ async function reload() {
     if (state.tier === "p1_to_p2") rows = calcSimple(S_P1_P2, map, state.tax);
     else if (state.tier === "p2_to_p3") rows = calcSimple(S_P2_P3, map, state.tax);
     else if (state.tier === "p3_to_p4") rows = calcSimple(S_P3_P4, map, state.tax);
+    else if (state.tier === "extraction") rows = calcExtraction(map);
     else rows = calcChain(state.tier, map, state.tax);
     state.rows = rows;
     state.page = 0;
@@ -897,7 +930,9 @@ function applyView() {
     }
     return true;
   });
-  const col = columns().find((c) => c.key === state.sortKey) || columns().find((c) => c.key === "profit");
+  const cols = columns();
+  let col = cols.find((c) => c.key === state.sortKey && c.get);
+  if (!col) col = cols.find((c) => c.key === "profit") || cols.find((c) => c.key === "sell") || cols.find((c) => c.key === "product") || cols[0];
   const dir = state.sortDir;
   rows.sort((a, b) => {
     const va = col.get(a), vb = col.get(b);
@@ -913,7 +948,8 @@ function applyView() {
   if (state.page >= pages) state.page = pages - 1;
   renderHead();
   renderPage();
-  renderStats(rows);
+  if (state.tier === "extraction") $("stats").style.display = "none";
+  else { $("stats").style.display = ""; renderStats(rows); }
   tierInfo.textContent = INFO[state.tier] || "";
   tierInfo.hidden = !tierInfo.textContent;
   const when = state.pricesAt ? " · prices <b>" + esc(String(state.pricesAt).replace("T", " ").replace("Z", " UTC")) + "</b>" : "";
@@ -1010,9 +1046,11 @@ function renderPage() {
     html += "<tr>";
     for (const c of cols) {
       if (c.key === "product") {
-        const sub = chain
+        const sub = r.kind === "raw"
           ? warnCell(r)
-          : '<div class="muted small">×' + r.outputQty + " per cycle · " + cycleLabel(r.cycleTime) + "</div>" + warnCell(r);
+          : chain
+            ? warnCell(r)
+            : '<div class="muted small">×' + r.outputQty + " per cycle · " + cycleLabel(r.cycleTime) + "</div>" + warnCell(r);
         html += '<td class="item"><a href="' + esc(marketUrl(r.outputTypeId)) + '" target="_blank" rel="noopener noreferrer" title="Open in EVE Market Browser">' +
           icon(r.outputTypeId, 32) + "<strong>" + esc(r.outputName) + "</strong></a>" + sub + "</td>";
       } else if (c.key === "inputs") {
@@ -1027,6 +1065,8 @@ function renderPage() {
         html += '<td class="small">' + s + "</td>";
       } else if (c.key === "p2") {
         html += "<td>" + r.p2Inputs.map((p2) => pill(p2.typeId, esc(p2.name) + " (" + p2.factories + " fac.)")).join("") + "</td>";
+      } else if (c.key === "refines") {
+        html += "<td>" + pill(r.p1TypeId, (r.p1Sell == null && r.p1Buy == null ? "⚠ " : "") + approx(r.p1Source) + esc(r.p1Name)) + "</td>";
       } else if (c.key === "margin") {
         html += "<td>" + marginCell(rowMargin(r)) + "</td>";
       } else if (c.key === "profit") {
@@ -1097,7 +1137,7 @@ tierSeg.querySelectorAll("button[data-tier]").forEach((b) => {
   b.addEventListener("click", () => {
     if (state.tier === b.getAttribute("data-tier")) return;
     state.tier = b.getAttribute("data-tier");
-    state.sortKey = "profit"; state.sortDir = -1;
+    state.sortKey = state.tier === "extraction" ? "sell" : "profit"; state.sortDir = -1;
     syncTierButtons(); persist(); reload();
   });
 });
