@@ -982,7 +982,7 @@ function renderStats(rows) {
   set("statProfit", "statProfitSub", '<span class="num">' + numFmt.format(profitable) + "</span>",
     profitable === 1 ? "product" : "products", "", profitable > 0 ? "good" : "");
   set("statTotal", "statTotalSub", '<span class="num">' + numFmt.format(rows.length) + "</span>",
-    state.tier.replace(/_/g, " → ").replace("to", "→"), "");
+    state.tier.split("_to_").join(" → "), "");
   if (bestMargin != null) set("statMargin", "statMarginSub", '<span class="num">' + bestMargin.toFixed(1) + "%</span>", "", "", bestMargin >= 0 ? "good" : "bad");
   else set("statMargin", "statMarginSub", "—", "");
 }
