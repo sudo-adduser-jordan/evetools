@@ -1166,18 +1166,20 @@ tierSeg.querySelectorAll("button[data-tier]").forEach((b) => {
     syncTierButtons(); persist(); reload();
   });
 });
-tierSeg.addEventListener("keydown", (e) => {
-  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
-  const tabs = [...tierSeg.querySelectorAll("button[data-tier]")];
-  const i = tabs.indexOf(document.activeElement);
-  if (i === -1) return;
-  e.preventDefault();
-  const next = e.key === "Home" ? tabs[0]
-    : e.key === "End" ? tabs[tabs.length - 1]
-    : tabs[(i + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
-  next.focus();
-  next.click();
-});
+for (const seg of document.querySelectorAll(".seg")) {
+  seg.addEventListener("keydown", (e) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    const buttons = [...seg.querySelectorAll("button")];
+    const i = buttons.indexOf(document.activeElement);
+    if (i === -1) return;
+    e.preventDefault();
+    const next = e.key === "Home" ? buttons[0]
+      : e.key === "End" ? buttons[buttons.length - 1]
+      : buttons[(i + (e.key === "ArrowRight" ? 1 : -1) + buttons.length) % buttons.length];
+    next.focus();
+    next.click();
+  });
+}
 regionSel.addEventListener("change", () => { state.regionId = Number(regionSel.value); persist(); reload(); });
 function setMode(mode) {
   state.mode = mode;
