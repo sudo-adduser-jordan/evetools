@@ -282,6 +282,16 @@ td .icon{width:32px;height:32px;border-radius:2px;background:#04070c;border:1px 
           <button type="button" data-period="year" aria-pressed="false">Year</button>
         </div>
       </div>
+      <div class="field" id="ccField">
+        <label>Command center</label>
+        <div class="seg" id="ccSeg" role="group" aria-label="Command center level">
+          <button type="button" data-cc="1" aria-pressed="false">1</button>
+          <button type="button" data-cc="2" aria-pressed="false">2</button>
+          <button type="button" data-cc="3" aria-pressed="false">3</button>
+          <button type="button" data-cc="4" aria-pressed="false">4</button>
+          <button type="button" data-cc="5" aria-pressed="true">5</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -373,14 +383,13 @@ const DATA = "../data/";
 const PAGE_SIZE = 100;
 const ORDER_VERSION = 2;
 const FORGE = 10000002;
-const FACTORY_SLOTS = 18;
 const DAY = 86400;
-const CYCLE_P1_P2 = 3600, CYCLE_P2_P3 = 5400, CYCLE_P3_P4 = 18000, CYCLE_P0_P1 = 1800;
 const PERIOD_DAYS = { ea: 0, day: 1, week: 7, month: 30, year: 365 };
 
 const $ = (id) => document.getElementById(id);
 const regionSel = $("regionSel"), taxIn = $("taxIn"), taxBadge = $("taxBadge");
 const tierSeg = $("tierSeg"), periodSeg = $("periodSeg"), basisField = $("basisField");
+const ccSeg = $("ccSeg"), ccField = $("ccField");
 const statusEl = $("status"), headRow = $("headRow"), bodyRows = $("bodyRows"), pageInfo = $("pageInfo");
 
 const TIERS = {
@@ -408,6 +417,12 @@ function syncPeriodButtons() {
     b.setAttribute("aria-pressed", String(b.getAttribute("data-period") === state.period));
   });
   basisField.hidden = state.tier === "extraction";
+}
+function syncCcButtons() {
+  ccSeg.querySelectorAll("button[data-cc]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(Number(b.getAttribute("data-cc")) === state.level));
+  });
+  ccField.hidden = state.tier === "extraction";
 }
 
 /* Schematics ported from internal/pi/pi.go: [outputTypeId, name, outputQty, cycle, [[inputId, qty]]] */
@@ -461,9 +476,11 @@ const LEVEL_BY_OUT = new Map([
   ...S_P2_P3.map((s) => [s[0], 3]),
   ...S_P3_P4.map((s) => [s[0], 4]),
 ]);
-/* Single-planet chains that build more than one intermediate tier. */
+/* Single-planet chains, including the ones that build one or more intermediate tiers. */
 const CHAIN_TIERS = {
   p0_to_p2: { target: S_P1_P2, made: [P1_BY_OUT], product: "P2", input: "P0 inputs" },
+  p0_to_p3: { target: S_P2_P3, made: [P1_BY_OUT, AIF_BY_OUT], product: "P3", input: "P0 inputs" },
+  p1_to_p3: { target: S_P2_P3, made: [AIF_BY_OUT], product: "P3", input: "P1 inputs" },
   p1_to_p4: { target: S_P3_P4, made: [AIF_BY_OUT, P2_BY_OUT], product: "P4", input: "P1 inputs" },
   p2_to_p4: { target: S_P3_P4, made: [P2_BY_OUT], product: "P4", input: "P2 / P1 inputs" },
 };
@@ -476,6 +493,7 @@ const state = {
   tier: "p2_to_p3",
   mode: "sell",
   period: "day",
+  level: 5,
   regionId: FORGE,
   tax: 0,
   regions: [],
@@ -491,6 +509,7 @@ const state = {
 };
 
 let staticCache = null;
+let countsCache = null;
 const numFmt = new Intl.NumberFormat("en-US");
 const fmt0 = (v) => (v == null || !isFinite(v) ? "—" : numFmt.format(Math.round(v)));
 const fmtPrice = (v) => (v == null || !isFinite(v) ? "—" : iskFmt.format(Math.round(v * 100) / 100));
@@ -546,9 +565,11 @@ function applyTax(importVal, exportVal, profit, rate) {
   return { it, et, total: it + et, after: profit - it - et };
 }
 
-function calcSimple(schematics, prices, tax) {
+function calcSimple(schematics, prices, tax, countFor) {
   const out = [];
   for (const [oid, oname, oqty, cycle, inputs] of schematics) {
+    const slots = countFor ? countFor(oid) : 0;
+    if (!slots) continue;
     const rows = [];
     let total = 0, ok = true;
     for (const [iid, qty] of inputs) {
@@ -564,18 +585,18 @@ function calcSimple(schematics, prices, tax) {
     const pSell = sellVal - total, pBuy = buyVal - total;
     const cpd = cycle > 0 ? DAY / cycle : 0;
     const dFac = pSell * cpd, dFacBuy = pBuy * cpd;
-    const dCost = total * cpd * FACTORY_SLOTS;
-    const dOut = sellVal * cpd * FACTORY_SLOTS;
-    const dProfit = dFac * FACTORY_SLOTS, dProfitBuy = dFacBuy * FACTORY_SLOTS;
+    const dCost = total * cpd * slots;
+    const dOut = sellVal * cpd * slots;
+    const dProfit = dFac * slots, dProfitBuy = dFacBuy * slots;
     const t = applyTax(dCost, dOut, dProfit, tax);
-    const tb = applyTax(dCost, buyVal * cpd * FACTORY_SLOTS, dProfitBuy, tax);
+    const tb = applyTax(dCost, buyVal * cpd * slots, dProfitBuy, tax);
     out.push({
       kind: "step", outputTypeId: oid, outputName: typeName(oid) || oname, outputQty: oqty, cycleTime: cycle,
       inputs: rows, totalInputCost: total, outputSellMin: sell, outputBuyMax: buy, outputPriceSource: source,
       outputSellValue: sellVal, outputBuyValue: buyVal,
       marginSell: total > 0 ? (pSell / total) * 100 : null,
       marginBuy: total > 0 ? (pBuy / total) * 100 : null,
-      cyclesPerDay: cpd, dailyProfitPerFactory: dFac, dailyProfitBuyPerFactory: dFacBuy, factorySlots: FACTORY_SLOTS,
+      cyclesPerDay: cpd, dailyProfitPerFactory: dFac, dailyProfitBuyPerFactory: dFacBuy, factorySlots: slots,
       dailyInputCostPlanet: dCost, dailyOutputSellPlanet: dOut, dailyProfitSellPlanet: dProfit, dailyProfitBuyPlanet: dProfitBuy,
       pricesAvailable: ok, dailyImportTax: t.it, dailyExportTax: t.et, dailyTaxTotal: t.total, dailyProfitAfterTax: t.after,
       dailyImportTaxBuy: tb.it, dailyExportTaxBuy: tb.et, dailyTaxTotalBuy: tb.total, dailyProfitAfterTaxBuy: tb.after,
@@ -603,209 +624,11 @@ function calcExtraction(prices) {
   return out;
 }
 
-function p1ToP3Plan(p3, prices, tax) {
-  const [oid, , oqty] = p3;
-  const inputs = p3[4];
-  const n = inputs.length;
-  let p3Fac, p2Counts;
-  if (n === 2) { p3Fac = 6; p2Counts = [6, 6]; }
-  else if (n === 3) { p3Fac = 3; p2Counts = [5, 5, 5]; }
-  else return null;
-  const p2s = inputs.map(([id]) => AIF_BY_OUT.get(id));
-  if (p2s.some((s) => !s)) return null;
-  const p2Cyc = DAY / CYCLE_P1_P2, p3Cyc = DAY / CYCLE_P2_P3;
-  const supply = p2Counts.map((c) => c * 5 * p2Cyc);
-  let eff = p3Fac * p3Cyc;
-  inputs.forEach(([ , q], i) => { eff = Math.min(eff, supply[i] / Math.max(1, q)); });
-  const effOut = eff * oqty;
-  const consumed = inputs.map(([ , q]) => eff * q);
-  const cyclesNeeded = consumed.map((c) => c / 5);
-  const p1Qty = new Map(), order = [];
-  p2s.forEach((s, i) => {
-    for (const [pid, pq] of s[4]) {
-      if (!p1Qty.has(pid)) { p1Qty.set(pid, 0); order.push(pid); }
-      p1Qty.set(pid, p1Qty.get(pid) + cyclesNeeded[i] * pq);
-    }
-  });
-  const daily = [];
-  let cost = 0, ok = true;
-  for (const pid of order) {
-    const { unit, source, ok: has } = priceInput(prices, pid);
-    if (!has) ok = false;
-    const q = p1Qty.get(pid), c = unit * q;
-    cost += c;
-    daily.push({ typeId: pid, name: typeName(pid), dailyQty: q, unitCost: unit, dailyCost: c, hasPrice: has, priceSource: source });
-  }
-  const { sell, buy, source } = priceOutput(prices, oid);
-  if (sell == null && buy == null) ok = false;
-  const sv = sell != null ? sell * effOut : 0, bv = buy != null ? buy * effOut : 0;
-  const pSell = sv - cost, pBuy = bv - cost;
-  const t = applyTax(cost, sv, pSell, tax);
-  const tb = applyTax(cost, bv, pBuy, tax);
-  return {
-    kind: "p1", outputTypeId: oid, outputName: typeName(oid), outputQtyPerDay: effOut, factorySlots: FACTORY_SLOTS,
-    p2Inputs: inputs.map(([pid], i) => ({
-      typeId: pid, name: typeName(pid), dailyProduced: supply[i], dailyConsumed: consumed[i],
-    })),
-    dailyInputs: daily, totalDailyInputCost: cost, sellMin: sell, buyMax: buy, priceSource: source,
-    dailySellValue: sv, dailyBuyValue: bv, dailyProfitSell: pSell, dailyProfitBuy: pBuy,
-    marginSell: cost > 0 ? (pSell / cost) * 100 : null,
-    marginBuy: cost > 0 ? (pBuy / cost) * 100 : null,
-    dailyImportValue: cost, dailyExportValue: sv, pricesAvailable: ok,
-    dailyImportTax: t.it, dailyExportTax: t.et, dailyTaxTotal: t.total, dailyProfitAfterTax: t.after,
-    dailyImportTaxBuy: tb.it, dailyExportTaxBuy: tb.et, dailyTaxTotalBuy: tb.total, dailyProfitAfterTaxBuy: tb.after,
-  };
-}
-
-function p0ToP3Plan(p3, prices, tax) {
-  const [oid, , oqty] = p3;
-  const inputs = p3[4];
-  const n = inputs.length;
-  const p2Counts = n === 3 ? [2, 2, 2] : [3, 3];
-  const p2s = inputs.map(([id]) => AIF_BY_OUT.get(id));
-  if (p2s.some((s) => !s)) return null;
-  const BIF = 11, bifPerDay = 20 * DAY / CYCLE_P0_P1, p1PerAifDay = 40 * DAY / CYCLE_P1_P2;
-  const p2Cyc = DAY / CYCLE_P1_P2, p3Cyc = DAY / CYCLE_P2_P3;
-  const demands = new Map(), order = [];
-  p2s.forEach((s, i) => {
-    for (const [pid, pq] of s[4]) {
-      if (!demands.has(pid)) { demands.set(pid, new Array(n).fill(0)); order.push(pid); }
-      demands.get(pid)[i] += p2Counts[i] * p1PerAifDay;
-    }
-  });
-  let totalDemand = 0;
-  for (const pid of order) for (const v of demands.get(pid)) totalDemand += v;
-  const bif = new Map();
-  let assigned = 0;
-  for (const pid of order) {
-    let sum = 0;
-    for (const v of demands.get(pid)) sum += v;
-    const share = totalDemand > 0 ? sum / totalDemand : 0;
-    const b = Math.max(1, Math.round(BIF * share));
-    bif.set(pid, b); assigned += b;
-  }
-  while (assigned > BIF) {
-    let maxB = -1, maxId = order[0];
-    for (const pid of order) if (bif.get(pid) > maxB) { maxB = bif.get(pid); maxId = pid; }
-    if (bif.get(maxId) <= 1) break;
-    bif.set(maxId, bif.get(maxId) - 1); assigned--;
-  }
-  while (assigned < BIF) {
-    let minR = Infinity, minId = order[0];
-    for (const pid of order) {
-      let sum = 0;
-      for (const v of demands.get(pid)) sum += v;
-      const ratio = sum > 0 ? (bif.get(pid) * bifPerDay) / sum : Infinity;
-      if (ratio < minR) { minR = ratio; minId = pid; }
-    }
-    bif.set(minId, bif.get(minId) + 1); assigned++;
-  }
-  const supplyFor = new Map();
-  for (const pid of order) {
-    const supply = bif.get(pid) * bifPerDay;
-    let total = 0;
-    for (const v of demands.get(pid)) total += v;
-    const m = {};
-    for (let i = 0; i < n; i++) m[i] = total > 0 ? (supply * demands.get(pid)[i]) / total : 0;
-    supplyFor.set(pid, m);
-  }
-  const effAif = p2Counts.map((c) => c * p2Cyc);
-  p2s.forEach((s, i) => {
-    for (const [pid, pq] of s[4]) {
-      effAif[i] = Math.min(effAif[i], supplyFor.get(pid)[i] / Math.max(1, pq));
-    }
-  });
-  const produced = effAif.map((c) => c * 5);
-  let effP3 = 1 * p3Cyc;
-  inputs.forEach(([ , q], i) => { effP3 = Math.min(effP3, produced[i] / Math.max(1, q)); });
-  const effOut = effP3 * oqty;
-  const consumed = inputs.map(([ , q]) => effP3 * q);
-  const cyclesNeeded = consumed.map((c) => c / 5);
-  const p1Qty = new Map();
-  p2s.forEach((s, i) => {
-    for (const [pid, pq] of s[4]) p1Qty.set(pid, (p1Qty.get(pid) || 0) + cyclesNeeded[i] * pq);
-  });
-  const p0Qty = new Map();
-  for (const [pid, q] of p1Qty) {
-    const s = P1_BY_OUT.get(pid);
-    if (!s) return null;
-    const raw = s[4][0][0];
-    p0Qty.set(raw, (p0Qty.get(raw) || 0) + (q * s[4][0][1]) / s[2]);
-  }
-  const p1Inter = order.filter((pid) => p1Qty.has(pid)).map((pid) => ({
-    typeId: pid, name: typeName(pid), dailyQty: p1Qty.get(pid), bifCount: bif.get(pid),
-  }));
-  const daily = [];
-  let cost = 0, ok = true;
-  for (const [pid, q] of [...p0Qty].sort((a, b) => a[0] - b[0])) {
-    const { unit, source, ok: has } = priceInput(prices, pid);
-    if (!has) ok = false;
-    const c = unit * q;
-    cost += c;
-    daily.push({ typeId: pid, name: typeName(pid), dailyQty: q, unitCost: unit, dailyCost: c, hasPrice: has, priceSource: source });
-  }
-  const { sell, buy, source } = priceOutput(prices, oid);
-  if (sell == null && buy == null) ok = false;
-  const sv = sell != null ? sell * effOut : 0, bv = buy != null ? buy * effOut : 0;
-  const pSell = sv - cost, pBuy = bv - cost;
-  const t = applyTax(cost, sv, pSell, tax);
-  const tb = applyTax(cost, bv, pBuy, tax);
-  return {
-    kind: "p0", outputTypeId: oid, outputName: typeName(oid), outputQtyPerDay: effOut, factorySlots: FACTORY_SLOTS,
-    p1Intermediates: p1Inter,
-    p2Inputs: inputs.map(([pid], i) => ({
-      typeId: pid, name: typeName(pid), dailyProduced: produced[i], dailyConsumed: consumed[i],
-    })),
-    dailyInputs: daily, totalDailyInputCost: cost, sellMin: sell, buyMax: buy, priceSource: source,
-    dailySellValue: sv, dailyBuyValue: bv, dailyProfitSell: pSell, dailyProfitBuy: pBuy,
-    marginSell: cost > 0 ? (pSell / cost) * 100 : null,
-    marginBuy: cost > 0 ? (pBuy / cost) * 100 : null,
-    dailyImportValue: cost, dailyExportValue: sv, pricesAvailable: ok,
-    dailyImportTax: t.it, dailyExportTax: t.et, dailyTaxTotal: t.total, dailyProfitAfterTax: t.after,
-    dailyImportTaxBuy: tb.it, dailyExportTaxBuy: tb.et, dailyTaxTotalBuy: tb.total, dailyProfitAfterTaxBuy: tb.after,
-  };
-}
-
-/* Splits the 18 factory slots across every factory in a chain in proportion to what one
-   top-tier factory needs, then hands the rounding leftovers to the largest remainders. */
-function allocateFactories(target, madeById) {
-  const req = new Map();
-  const walk = (s, factor) => {
-    req.set(s[0], (req.get(s[0]) || 0) + factor);
-    for (const [iid, qty] of s[4]) {
-      const sub = madeById.get(Number(iid));
-      if (!sub) continue;
-      walk(sub, factor * qty * sub[3] / (sub[2] * s[3]));
-    }
-  };
-  walk(target, 1);
-  const list = [...req].map(([id, f]) => ({ id, f, exact: 0, count: 0 }));
-  const total = list.reduce((sum, e) => sum + e.f, 0) || 1;
-  for (const e of list) e.exact = e.f * FACTORY_SLOTS / total;
-  for (const e of list) e.count = Math.max(1, Math.floor(e.exact));
-  let used = list.reduce((sum, e) => sum + e.count, 0);
-  while (used < FACTORY_SLOTS) {
-    let pick = list[0];
-    for (const e of list) if (e.exact - e.count > pick.exact - pick.count) pick = e;
-    pick.count++; used++;
-  }
-  while (used > FACTORY_SLOTS) {
-    let pick = null;
-    for (const e of list) {
-      if (e.count <= 1) continue;
-      if (!pick || e.exact - e.count < pick.exact - pick.count) pick = e;
-    }
-    if (!pick) break;
-    pick.count--; used--;
-  }
-  return new Map(list.map((e) => [Number(e.id), e.count]));
-}
-
-function chainFactoryPlan(tier, target, prices, tax) {
+function chainFactoryPlan(tier, target, prices, tax, counts) {
   const cfg = CHAIN_TIERS[tier];
   const madeById = cfg.madeById;
   const targetId = Number(target[0]);
-  const counts = allocateFactories(target, madeById);
+  if (!counts || !counts.get(targetId)) return null;
   const madeIds = [...counts.keys()].filter((id) => madeById.has(id));
   madeIds.sort((a, b) => LEVEL_BY_OUT.get(a) - LEVEL_BY_OUT.get(b));
 
@@ -877,7 +700,7 @@ function chainFactoryPlan(tier, target, prices, tax) {
   const t = applyTax(cost, sv, pSell, tax);
   const tb = applyTax(cost, bv, pBuy, tax);
   return {
-    kind: "chain", outputTypeId: targetId, outputName: typeName(targetId), outputQtyPerDay: outQty, factorySlots: FACTORY_SLOTS,
+    kind: "chain", outputTypeId: targetId, outputName: typeName(targetId), outputQtyPerDay: outQty, factorySlots: [...counts.values()].reduce((a, b) => a + b, 0),
     intermediates, dailyInputs: daily, totalDailyInputCost: cost, sellMin: sell, buyMax: buy, priceSource: source,
     dailySellValue: sv, dailyBuyValue: bv, dailyProfitSell: pSell, dailyProfitBuy: pBuy,
     marginSell: cost > 0 ? (pSell / cost) * 100 : null,
@@ -888,21 +711,20 @@ function chainFactoryPlan(tier, target, prices, tax) {
   };
 }
 
-function calcChain(tier, prices, tax) {
+function calcChain(tier, prices, tax, countIndex, level) {
   const out = [];
-  if (CHAIN_TIERS[tier]) {
-    for (const target of CHAIN_TIERS[tier].target) out.push(chainFactoryPlan(tier, target, prices, tax));
-  } else {
-    for (const p3 of S_P2_P3) {
-      const r = tier === "p1_to_p3" ? p1ToP3Plan(p3, prices, tax) : p0ToP3Plan(p3, prices, tax);
-      if (r) out.push(r);
-    }
+  for (const target of CHAIN_TIERS[tier].target) {
+    const raw = countIndex?.[String(target[0])]?.[String(level)];
+    if (!raw) continue;
+    const counts = new Map(Object.entries(raw).map(([id, n]) => [Number(id), Number(n)]));
+    const r = chainFactoryPlan(tier, target, prices, tax, counts);
+    if (r) out.push(r);
   }
   out.sort((a, b) => b.dailyProfitSell - a.dailyProfitSell);
   return out;
 }
 
-function isChain(tier) { return tier === "p1_to_p3" || tier === "p0_to_p3" || Boolean(CHAIN_TIERS[tier]); }
+function isChain(tier) { return Boolean(CHAIN_TIERS[tier]); }
 function isBuy() { return state.mode === "buy"; }
 function rowProfit(r) {
   const tax = state.tax > 0;
@@ -918,7 +740,7 @@ function rowTaxTotal(r) { return isBuy() ? r.dailyTaxTotalBuy : r.dailyTaxTotal;
 function isEa() { return state.period === "ea"; }
 function periodDays() { return PERIOD_DAYS[state.period] ?? 1; }
 function unitsPerDay(r) {
-  return r.kind === "step" ? r.outputQty * r.cyclesPerDay * FACTORY_SLOTS : r.outputQtyPerDay;
+  return r.kind === "step" ? r.outputQty * r.cyclesPerDay * r.factorySlots : r.outputQtyPerDay;
 }
 function perPeriod(r, daily) {
   if (daily == null || !isFinite(daily)) return daily;
@@ -929,12 +751,12 @@ function perPeriod(r, daily) {
   return daily * periodDays();
 }
 function rowDailyInputCost(r) {
-  return r.kind === "step" ? r.totalInputCost * r.cyclesPerDay * FACTORY_SLOTS : r.totalDailyInputCost;
+  return r.kind === "step" ? r.totalInputCost * r.cyclesPerDay * r.factorySlots : r.totalDailyInputCost;
 }
 function rowDailyOutputValue(r, buy) {
   const price = r.kind === "step" ? (buy ? r.outputBuyMax : r.outputSellMin) : (buy ? r.buyMax : r.sellMin);
   if (price == null) return null;
-  if (r.kind === "step") return (buy ? r.outputBuyValue : r.outputSellValue) * r.cyclesPerDay * FACTORY_SLOTS;
+  if (r.kind === "step") return (buy ? r.outputBuyValue : r.outputSellValue) * r.cyclesPerDay * r.factorySlots;
   return buy ? r.dailyBuyValue : r.dailySellValue;
 }
 
@@ -985,21 +807,6 @@ function columns() {
     if (tax) cols.push({ key: "dailytax", label: "Tax", num: true, get: per(rowTaxTotal), fmt: formatIsk });
     return cols;
   }
-  const label = state.tier === "p0_to_p3" ? "P0" : "P1";
-  const cols = [
-    { key: "product", label: "P3 product", get: (r) => r.outputName },
-    { key: "p2", label: "P2 intermediates", get: null },
-    ...(state.tier === "p0_to_p3" ? [{ key: "p1i", label: "P1 intermediates", get: null }] : []),
-    { key: "inputs", label: label + " inputs", get: null },
-    { key: "profit", label: "Profit", num: true, get: per(rowProfit), fmt: formatIsk },
-    { key: "inputCost", label: "Input cost", num: true, get: per(rowDailyInputCost), fmt: fmt0 },
-    { key: "margin", label: "Margin", num: true, get: rowMargin },
-    sellCol,
-    buyCol,
-    { key: "layout", label: "Layout", get: null },
-  ];
-  if (tax) cols.push({ key: "dailytax", label: "Tax", num: true, get: per(rowTaxTotal), fmt: formatIsk });
-  return cols;
 }
 function orderedColumns() {
   const cols = columns();
@@ -1027,7 +834,7 @@ function marketUrl(typeId) {
 }
 function layoutPath(r) {
   const slug = r.outputName.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
-  return "factories/" + state.tier.replace("_to_", "") + "/" + slug + ".json";
+  return "factories/" + state.tier.replace("_to_", "") + "/cc" + state.level + "/" + slug + ".json";
 }
 async function copyLayout(btn) {
   const label = btn.textContent;
@@ -1117,10 +924,19 @@ function pricesForRegion(s, regionId) {
   return { map, at };
 }
 
+async function loadCounts() {
+  if (countsCache) return countsCache;
+  const res = await fetch(new URL("factory_counts.json", document.baseURI));
+  if (!res.ok) throw new Error("factory_counts.json " + res.status);
+  countsCache = await res.json();
+  return countsCache;
+}
+
 async function reload() {
   bodyRows.innerHTML = "";
   try {
     const s = await loadStatic();
+    const counts = await loadCounts();
     buildRegions(s);
     if (!state.regionName[state.regionId]) state.regionId = state.regions.includes(FORGE) ? FORGE : state.regions[0];
     regionSel.innerHTML = state.regions.map((id) =>
@@ -1129,13 +945,14 @@ async function reload() {
     const { map, at } = pricesForRegion(s, state.regionId);
     if (!map.size) throw new Error("No local market prices for this region");
     state.pricesAt = at;
+    const tierCounts = counts[state.tier] || {};
     let rows;
-    if (state.tier === "p0_to_p1") rows = calcSimple(S_P0_P1, map, state.tax);
-    else if (state.tier === "p1_to_p2") rows = calcSimple(S_P1_P2, map, state.tax);
-    else if (state.tier === "p2_to_p3") rows = calcSimple(S_P2_P3, map, state.tax);
-    else if (state.tier === "p3_to_p4") rows = calcSimple(S_P3_P4, map, state.tax);
+    if (state.tier === "p0_to_p1") rows = calcSimple(S_P0_P1, map, state.tax, (id) => tierCounts[String(id)]?.[String(state.level)]?.[String(id)] || 0);
+    else if (state.tier === "p1_to_p2") rows = calcSimple(S_P1_P2, map, state.tax, (id) => tierCounts[String(id)]?.[String(state.level)]?.[String(id)] || 0);
+    else if (state.tier === "p2_to_p3") rows = calcSimple(S_P2_P3, map, state.tax, (id) => tierCounts[String(id)]?.[String(state.level)]?.[String(id)] || 0);
+    else if (state.tier === "p3_to_p4") rows = calcSimple(S_P3_P4, map, state.tax, (id) => tierCounts[String(id)]?.[String(state.level)]?.[String(id)] || 0);
     else if (state.tier === "extraction") rows = calcExtraction(map);
-    else rows = calcChain(state.tier, map, state.tax);
+    else rows = calcChain(state.tier, map, state.tax, tierCounts, state.level);
     state.rows = rows;
     state.page = 0;
     applyView();
@@ -1155,8 +972,8 @@ function applyView() {
   rows = rows.filter((r) => {
     if (f.q) {
       const hay = (r.outputName + " " + r.dailyInputs?.map((x) => x.name).join(" ") + " " +
-        (r.inputs || []).map((x) => x.name).join(" ") + " " + (r.p2Inputs || []).map((x) => x.name).join(" ") + " " +
-        (r.p1Intermediates || []).map((x) => x.name).join(" ") + " " + (r.intermediates || []).map((x) => x.name).join(" ")).toLowerCase();
+        (r.inputs || []).map((x) => x.name).join(" ") + " " +
+        (r.intermediates || []).map((x) => x.name).join(" ")).toLowerCase();
       if (!hay.includes(f.q)) return false;
     }
     return true;
@@ -1185,8 +1002,13 @@ function applyView() {
   renderStats(rows);
   const when = state.pricesAt ? " · prices <b>" + esc(String(state.pricesAt).replace("T", " ").replace("Z", " UTC")) + "</b>" : "";
   const shown = rows.length, total = state.rows.length;
+  if (!total && isChain(state.tier)) {
+    setStatus("<b>" + esc(TIERS[state.tier] || state.tier) + "</b> · no colony fits command center level <b>" + state.level + "</b>");
+    return;
+  }
   setStatus("<b>" + esc(TIERS[state.tier] || state.tier) + "</b> · " +
     esc(state.regionName[state.regionId] || state.regionId) + " · " +
+    (state.tier === "extraction" ? "" : "CC" + state.level + " · ") +
     (state.tax > 0 ? esc(Number(state.tax).toFixed(1)) + "% tax — " : "") +
     "<b>" + numFmt.format(shown) + "</b> of " + numFmt.format(total) + " products" + when);
 }
@@ -1317,10 +1139,6 @@ function renderPage() {
         html += "<td>" + list.map((x) =>
           pill(x.typeId, "", (x.hasPrice ? "" : "Missing price · ") + approxText(x.priceSource) + x.name)
         ).join("") + "</td>";
-      } else if (c.key === "p2") {
-        html += "<td>" + r.p2Inputs.map((p2) => pill(p2.typeId, "", p2.name)).join("") + "</td>";
-      } else if (c.key === "p1i") {
-        html += "<td>" + r.p1Intermediates.map((x) => pill(x.typeId, "", x.name)).join("") + "</td>";
       } else if (c.key.startsWith("inter")) {
         const level = Number(c.key.slice(5));
         html += "<td>" + r.intermediates.filter((x) => x.level === level).map((x) => pill(x.typeId, "", x.name)).join("") + "</td>";
@@ -1344,7 +1162,8 @@ function renderPage() {
     }
     html += "</tr>";
   }
-  bodyRows.innerHTML = html || '<tr><td colspan="' + cols.length + '" style="text-align:center;color:var(--dim);padding:24px">No products match the current filters.</td></tr>';
+  bodyRows.innerHTML = html || '<tr><td colspan="' + cols.length + '" style="text-align:center;color:var(--dim);padding:24px">' +
+    (rows.length ? "No products match the current filters." : "No colony fits the selected command center level.") + "</td></tr>";
   bodyRows.querySelectorAll("[data-copy]").forEach((btn) => {
     btn.addEventListener("click", () => copyLayout(btn));
   });
@@ -1358,7 +1177,7 @@ function renderPage() {
 function persist() {
   try {
     localStorage.setItem("evetools.pi", JSON.stringify({
-      tier: state.tier, mode: state.mode, period: state.period, regionId: state.regionId, tax: taxIn.value,
+      tier: state.tier, mode: state.mode, period: state.period, level: state.level, regionId: state.regionId, tax: taxIn.value,
       order: state.order || null, orderV: ORDER_VERSION,
       q: $("fSearch").value,
     }));
@@ -1370,6 +1189,7 @@ function restore() {
     if (s.tier && TIERS[s.tier]) { state.tier = s.tier; }
     if (s.mode === "sell" || s.mode === "buy") state.mode = s.mode;
     if (s.period != null && PERIOD_DAYS[s.period] != null) state.period = s.period;
+    if (Number(s.level) >= 1 && Number(s.level) <= 5) state.level = Number(s.level);
     if (s.regionId) state.regionId = Number(s.regionId);
     if (s.tax != null) taxIn.value = s.tax;
     if (s.orderV === ORDER_VERSION && Array.isArray(s.order) && s.order.length) state.order = s.order.filter((k) => typeof k === "string");
@@ -1394,6 +1214,7 @@ async function init() {
   syncTax();
   syncTierButtons();
   syncPeriodButtons();
+  syncCcButtons();
   try {
     await reload();
   } catch (err) {
@@ -1406,7 +1227,7 @@ tierSeg.querySelectorAll("button[data-tier]").forEach((b) => {
     if (state.tier === b.getAttribute("data-tier")) return;
     state.tier = b.getAttribute("data-tier");
     state.sortKey = state.tier === "extraction" ? "sell" : "profit"; state.sortDir = -1;
-    syncTierButtons(); persist(); reload();
+    syncTierButtons(); syncCcButtons(); persist(); reload();
   });
 });
 periodSeg.querySelectorAll("button[data-period]").forEach((b) => {
@@ -1416,6 +1237,14 @@ periodSeg.querySelectorAll("button[data-period]").forEach((b) => {
     state.period = p;
     state.page = 0;
     syncPeriodButtons(); persist(); applyView();
+  });
+});
+ccSeg.querySelectorAll("button[data-cc]").forEach((b) => {
+  b.addEventListener("click", () => {
+    const level = Number(b.getAttribute("data-cc"));
+    if (state.level === level) return;
+    state.level = level;
+    syncCcButtons(); persist(); reload();
   });
 });
 for (const seg of document.querySelectorAll(".seg")) {
