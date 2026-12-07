@@ -189,6 +189,7 @@ td .icon{width:32px;height:32px;border-radius:2px;background:#04070c;border:1px 
   padding:2px 7px 2px 3px;margin:1px 3px 1px 0;font-size:11.5px;background:rgba(4,8,12,.55);white-space:nowrap;color:inherit;text-decoration:none}
 .pill:hover{color:var(--cyan);border-color:var(--line-hi)}
 .pill img{width:16px;height:16px;border-radius:2px}
+.pill.icon-only{padding:2px 3px}
 .muted{color:var(--dim)}
 .small{font-size:11.5px}
 .text-profit{color:var(--green)}
@@ -243,6 +244,7 @@ td .icon{width:32px;height:32px;border-radius:2px;background:#04070c;border:1px 
       <div class="field">
         <label class="tier-label">Tier</label>
         <div class="seg tiers" role="tablist" aria-label="Tier" id="tierSeg">
+          <button type="button" data-tier="extraction" role="tab" aria-selected="false" aria-pressed="false">Extraction</button>
           <button type="button" data-tier="p0_to_p1" role="tab" aria-selected="false" aria-pressed="false">P0 → P1</button>
           <button type="button" data-tier="p0_to_p2" role="tab" aria-selected="false" aria-pressed="false">P0 → P2</button>
           <button type="button" data-tier="p0_to_p3" role="tab" aria-selected="false" aria-pressed="false">P0 → P3</button>
@@ -252,7 +254,6 @@ td .icon{width:32px;height:32px;border-radius:2px;background:#04070c;border:1px 
           <button type="button" data-tier="p2_to_p3" role="tab" aria-selected="true" aria-pressed="true">P2 → P3</button>
           <button type="button" data-tier="p2_to_p4" role="tab" aria-selected="false" aria-pressed="false">P2 → P4</button>
           <button type="button" data-tier="p3_to_p4" role="tab" aria-selected="false" aria-pressed="false">P3 → P4</button>
-          <button type="button" data-tier="extraction" role="tab" aria-selected="false" aria-pressed="false">Extraction</button>
         </div>
       </div>
       <div class="field">
@@ -477,9 +478,9 @@ const LEVEL_BY_OUT = new Map([
 ]);
 /* Single-planet chains that build more than one intermediate tier. */
 const CHAIN_TIERS = {
-  p0_to_p2: { target: S_P1_P2, made: [P1_BY_OUT], product: "P2", inter: "P1 intermediates", input: "P0 inputs" },
-  p1_to_p4: { target: S_P3_P4, made: [AIF_BY_OUT, P2_BY_OUT], product: "P4", inter: "P3 / P2 intermediates", input: "P1 inputs" },
-  p2_to_p4: { target: S_P3_P4, made: [P2_BY_OUT], product: "P4", inter: "P3 intermediates", input: "P2 / P1 inputs" },
+  p0_to_p2: { target: S_P1_P2, made: [P1_BY_OUT], product: "P2", input: "P0 inputs" },
+  p1_to_p4: { target: S_P3_P4, made: [AIF_BY_OUT, P2_BY_OUT], product: "P4", input: "P1 inputs" },
+  p2_to_p4: { target: S_P3_P4, made: [P2_BY_OUT], product: "P4", input: "P2 / P1 inputs" },
 };
 for (const cfg of Object.values(CHAIN_TIERS)) {
   cfg.madeById = new Map();
@@ -525,6 +526,9 @@ function progress(done, total, label) {
 }
 function approx(source) {
   return source === "median" ? '<abbr class="approx" title="Median price (no 5%/95% order-book depth)">~</abbr>' : "";
+}
+function approxText(source) {
+  return source === "median" ? "Median price · " : "";
 }
 function tone(v) {
   if (v == null || !isFinite(v) || v === 0) return "";
@@ -981,9 +985,10 @@ function columns() {
   }
   if (CHAIN_TIERS[state.tier]) {
     const cfg = CHAIN_TIERS[state.tier];
+    const levels = [...new Set([...cfg.madeById.keys()].map((id) => LEVEL_BY_OUT.get(id)))].sort((a, b) => b - a);
     const cols = [
       { key: "product", label: cfg.product + " product", get: (r) => r.outputName },
-      { key: "intermediates", label: cfg.inter, get: null },
+      ...levels.map((level) => ({ key: "inter" + level, label: "P" + level + " intermediates", get: null })),
       { key: "inputs", label: cfg.input, get: null },
       { key: "profit", label: "Profit", num: true, get: per(rowProfit), fmt: formatIsk },
       { key: "inputCost", label: "Input cost", num: true, get: per(rowDailyInputCost), fmt: fmt0 },
@@ -999,6 +1004,7 @@ function columns() {
   const cols = [
     { key: "product", label: "P3 product", get: (r) => r.outputName },
     { key: "p2", label: "P2 intermediates", get: null },
+    ...(state.tier === "p0_to_p3" ? [{ key: "p1i", label: "P1 intermediates", get: null }] : []),
     { key: "inputs", label: label + " inputs", get: null },
     { key: "profit", label: "Profit", num: true, get: per(rowProfit), fmt: formatIsk },
     { key: "inputCost", label: "Input cost", num: true, get: per(rowDailyInputCost), fmt: fmt0 },
@@ -1064,8 +1070,11 @@ async function copyLayout(btn) {
   }
   setTimeout(() => { btn.textContent = label; }, 1600);
 }
-function pill(typeId, inner) {
-  return '<a class="pill" target="_blank" rel="noopener noreferrer" href="' + esc(marketUrl(typeId)) + '" title="Open in EVE Market Browser"><img loading="lazy" width="16" height="16" alt="" onerror="this.style.display=\'none\'" src="https://images.evetech.net/types/' +
+function pill(typeId, inner, label) {
+  const cls = inner ? "pill" : "pill icon-only";
+  const title = label ? label + " — open in EVE Market Browser" : "Open in EVE Market Browser";
+  return '<a class="' + cls + '" target="_blank" rel="noopener noreferrer" href="' + esc(marketUrl(typeId)) + '" title="' + esc(title) + '"' +
+    (label ? ' aria-label="' + esc(label) + '"' : "") + '><img loading="lazy" width="16" height="16" alt="" onerror="this.style.display=\'none\'" src="https://images.evetech.net/types/' +
     encodeURIComponent(typeId) + '/icon?size=32">' + inner + "</a>";
 }
 function icon(typeId, size) {
@@ -1162,7 +1171,7 @@ function applyView() {
     if (f.q) {
       const hay = (r.outputName + " " + r.dailyInputs?.map((x) => x.name).join(" ") + " " +
         (r.inputs || []).map((x) => x.name).join(" ") + " " + (r.p2Inputs || []).map((x) => x.name).join(" ") + " " +
-        (r.intermediates || []).map((x) => x.name).join(" ")).toLowerCase();
+        (r.p1Intermediates || []).map((x) => x.name).join(" ") + " " + (r.intermediates || []).map((x) => x.name).join(" ")).toLowerCase();
       if (!hay.includes(f.q)) return false;
     }
     return true;
@@ -1321,12 +1330,15 @@ function renderPage() {
       } else if (c.key === "inputs") {
         const list = chain ? r.dailyInputs : r.inputs;
         html += "<td>" + list.map((x) =>
-          pill(x.typeId, (x.hasPrice ? "" : "⚠ ") + approx(x.priceSource) + esc(x.name))
+          pill(x.typeId, "", (x.hasPrice ? "" : "Missing price · ") + approxText(x.priceSource) + x.name)
         ).join("") + "</td>";
       } else if (c.key === "p2") {
-        html += "<td>" + r.p2Inputs.map((p2) => pill(p2.typeId, esc(p2.name))).join("") + "</td>";
-      } else if (c.key === "intermediates") {
-        html += "<td>" + r.intermediates.map((x) => pill(x.typeId, esc(x.name))).join("") + "</td>";
+        html += "<td>" + r.p2Inputs.map((p2) => pill(p2.typeId, "", p2.name)).join("") + "</td>";
+      } else if (c.key === "p1i") {
+        html += "<td>" + r.p1Intermediates.map((x) => pill(x.typeId, "", x.name)).join("") + "</td>";
+      } else if (c.key.startsWith("inter")) {
+        const level = Number(c.key.slice(5));
+        html += "<td>" + r.intermediates.filter((x) => x.level === level).map((x) => pill(x.typeId, "", x.name)).join("") + "</td>";
       } else if (c.key === "refines") {
         html += "<td>" + pill(r.p1TypeId, (r.p1Sell == null && r.p1Buy == null ? "⚠ " : "") + approx(r.p1Source) + esc(r.p1Name)) + "</td>";
       } else if (c.key === "layout") {
