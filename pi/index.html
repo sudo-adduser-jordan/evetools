@@ -204,8 +204,6 @@ td .icon{width:32px;height:32px;border-radius:2px;background:#04070c;border:1px 
 .copy:hover{color:var(--cyan);border-color:var(--cyan)}
 .copy:disabled{opacity:.35;cursor:default}
 .warn{color:var(--amber)}
-.pager{display:flex;align-items:center;gap:12px;margin:12px 2px;font-size:12px;color:var(--dim);flex-wrap:wrap}
-.pager b{color:var(--text)}
 @media (max-width:640px){
   .filters .field.search input{width:100%}
   .seg{flex-wrap:wrap}
@@ -303,11 +301,6 @@ td .icon{width:32px;height:32px;border-radius:2px;background:#04070c;border:1px 
       <tbody id="bodyRows"></tbody>
     </table>
   </div>
-  <div class="pager">
-    <button type="button" class="btn ghost" id="prevPage">&#8592; Prev</button>
-    <span id="pageInfo"></span>
-    <button type="button" class="btn ghost" id="nextPage">Next &#8594;</button>
-  </div>
 </div>
 
 <script type="module">
@@ -380,7 +373,6 @@ function formatIsk(value) {
 /* PI factory planner — static port of the eveindustry factory-planner (Go pi.Calculate*),
    presented with the lp/ table shell and fed by the local prices + names snapshots. */
 const DATA = "../data/";
-const PAGE_SIZE = 100;
 const ORDER_VERSION = 2;
 const FORGE = 10000002;
 const DAY = 86400;
@@ -390,7 +382,7 @@ const $ = (id) => document.getElementById(id);
 const regionSel = $("regionSel"), taxIn = $("taxIn"), taxBadge = $("taxBadge");
 const tierSeg = $("tierSeg"), periodSeg = $("periodSeg"), basisField = $("basisField");
 const ccSeg = $("ccSeg"), ccField = $("ccField");
-const statusEl = $("status"), headRow = $("headRow"), bodyRows = $("bodyRows"), pageInfo = $("pageInfo");
+const statusEl = $("status"), headRow = $("headRow"), bodyRows = $("bodyRows");
 
 const TIERS = {
   p0_to_p1: "P0 → P1 (Buy P0 materials)",
@@ -504,7 +496,6 @@ const state = {
   sortKey: "profit",
   sortDir: -1,
   order: null,
-  page: 0,
   pricesAt: "",
 };
 
@@ -954,7 +945,6 @@ async function reload() {
     else if (state.tier === "extraction") rows = calcExtraction(map);
     else rows = calcChain(state.tier, map, state.tax, tierCounts, state.level);
     state.rows = rows;
-    state.page = 0;
     applyView();
   } catch (err) {
     setStatus("Could not load PI data: " + esc(err.message || err), true);
@@ -995,8 +985,6 @@ function applyView() {
     return dir * (na - nb);
   });
   state.filtered = rows;
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  if (state.page >= pages) state.page = pages - 1;
   renderHead();
   renderPage();
   renderStats(rows);
@@ -1085,7 +1073,6 @@ function renderHead() {
     th.addEventListener("click", () => {
       if (state.sortKey === k) state.sortDir *= -1;
       else { state.sortKey = k; state.sortDir = (k === "product") ? 1 : -1; }
-      state.page = 0;
       applyView();
     });
     th.addEventListener("dragstart", (e) => {
@@ -1121,13 +1108,10 @@ function renderHead() {
 
 function renderPage() {
   const rows = state.filtered;
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const start = state.page * PAGE_SIZE;
-  const slice = rows.slice(start, start + PAGE_SIZE);
   const cols = orderedColumns();
   const chain = isChain(state.tier);
   let html = "";
-  for (const r of slice) {
+  for (const r of rows) {
     html += "<tr>";
     for (const c of cols) {
       if (c.key === "product") {
@@ -1167,11 +1151,6 @@ function renderPage() {
   bodyRows.querySelectorAll("[data-copy]").forEach((btn) => {
     btn.addEventListener("click", () => copyLayout(btn));
   });
-  pageInfo.innerHTML = rows.length
-    ? "Page <b>" + (state.page + 1) + "</b> of <b>" + pages + "</b> · rows " + numFmt.format(start + 1) + "–" + numFmt.format(Math.min(start + PAGE_SIZE, rows.length)) + " of <b>" + numFmt.format(rows.length) + "</b>"
-    : "No rows";
-  $("prevPage").disabled = state.page <= 0;
-  $("nextPage").disabled = state.page >= pages - 1;
 }
 
 function persist() {
@@ -1235,7 +1214,6 @@ periodSeg.querySelectorAll("button[data-period]").forEach((b) => {
     const p = b.getAttribute("data-period");
     if (state.period === p) return;
     state.period = p;
-    state.page = 0;
     syncPeriodButtons(); persist(); applyView();
   });
 });
@@ -1267,7 +1245,6 @@ function setMode(mode) {
   $("modeSell").setAttribute("aria-pressed", String(mode === "sell"));
   $("modeBuy").setAttribute("aria-pressed", String(mode === "buy"));
   persist();
-  state.page = 0;
   applyView();
 }
 $("modeSell").addEventListener("click", () => setMode("sell"));
@@ -1276,13 +1253,11 @@ taxIn.addEventListener("input", () => {
   clearTimeout(taxTimer);
   taxTimer = setTimeout(() => { syncTax(); persist(); reload(); }, 400);
 });
-$("fSearch").addEventListener("input", () => { state.page = 0; persist(); applyView(); });
+$("fSearch").addEventListener("input", () => { persist(); applyView(); });
 $("clearFilters").addEventListener("click", () => {
   $("fSearch").value = "";
-  state.page = 0; applyView();
+  applyView();
 });
-$("prevPage").addEventListener("click", () => { if (state.page > 0) { state.page--; renderPage(); } });
-$("nextPage").addEventListener("click", () => { if ((state.page + 1) * PAGE_SIZE < state.filtered.length) { state.page++; renderPage(); } });
 
 init();
 </script>
