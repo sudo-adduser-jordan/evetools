@@ -1,0 +1,60 @@
+{
+  "tier": "p1_to_p4",
+  "product": {
+    "type_id": 2867,
+    "name": "Broadcast Node"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 2867,
+      "name": "Broadcast Node",
+      "factories": 2
+    },
+    {
+      "type_id": 2354,
+      "name": "Neocoms",
+      "factories": 2
+    },
+    {
+      "type_id": 17392,
+      "name": "Data Chips",
+      "factories": 1
+    },
+    {
+      "type_id": 17898,
+      "name": "High-Tech Transmitters",
+      "factories": 1
+    },
+    {
+      "type_id": 2312,
+      "name": "Supertensile Plastics",
+      "factories": 2
+    },
+    {
+      "type_id": 2321,
+      "name": "Polyaramids",
+      "factories": 2
+    },
+    {
+      "type_id": 2327,
+      "name": "Microfiber Shielding",
+      "factories": 2
+    },
+    {
+      "type_id": 2329,
+      "name": "Biocells",
+      "factories": 2
+    },
+    {
+      "type_id": 3697,
+      "name": "Silicate Glass",
+      "factories": 2
+    },
+    {
+      "type_id": 9840,
+      "name": "Transmitter",
+      "factories": 2
+    }
+  ]
+}

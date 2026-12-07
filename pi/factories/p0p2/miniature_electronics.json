@@ -1,0 +1,20 @@
+{
+  "tier": "p0_to_p2",
+  "product": {
+    "type_id": 9842,
+    "name": "Miniature Electronics"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 9842,
+      "name": "Miniature Electronics",
+      "factories": 6
+    },
+    {
+      "type_id": null,
+      "name": "Basic Industry Facility",
+      "factories": 12
+    }
+  ]
+}

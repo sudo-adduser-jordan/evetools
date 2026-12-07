@@ -1,0 +1,25 @@
+{
+  "tier": "p2_to_p4",
+  "product": {
+    "type_id": 2870,
+    "name": "Organic Mortar Applicators"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 2870,
+      "name": "Organic Mortar Applicators",
+      "factories": 8
+    },
+    {
+      "type_id": 2344,
+      "name": "Condensates",
+      "factories": 5
+    },
+    {
+      "type_id": 9848,
+      "name": "Robotics",
+      "factories": 5
+    }
+  ]
+}

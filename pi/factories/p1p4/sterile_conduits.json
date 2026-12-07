@@ -1,0 +1,45 @@
+{
+  "tier": "p1_to_p4",
+  "product": {
+    "type_id": 2875,
+    "name": "Sterile Conduits"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 2875,
+      "name": "Sterile Conduits",
+      "factories": 3
+    },
+    {
+      "type_id": 2351,
+      "name": "Smartfab Units",
+      "factories": 2
+    },
+    {
+      "type_id": 28974,
+      "name": "Vaccines",
+      "factories": 2
+    },
+    {
+      "type_id": 3725,
+      "name": "Livestock",
+      "factories": 3
+    },
+    {
+      "type_id": 3775,
+      "name": "Viral Agent",
+      "factories": 2
+    },
+    {
+      "type_id": 3828,
+      "name": "Construction Blocks",
+      "factories": 3
+    },
+    {
+      "type_id": 9842,
+      "name": "Miniature Electronics",
+      "factories": 3
+    }
+  ]
+}

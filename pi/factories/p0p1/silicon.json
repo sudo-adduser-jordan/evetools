@@ -1,0 +1,26 @@
+{
+  "tier": "p0_to_p1",
+  "product": {
+    "type_id": 9828,
+    "name": "Silicon"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 9828,
+      "name": "Silicon",
+      "factories": 18
+    }
+  ],
+  "schematic": {
+    "output_quantity": 20,
+    "cycle_seconds": 1800,
+    "inputs": [
+      {
+        "type_id": 2307,
+        "name": "Felsic Magma",
+        "quantity": 3000
+      }
+    ]
+  }
+}

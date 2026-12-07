@@ -1,0 +1,30 @@
+{
+  "tier": "p2_to_p4",
+  "product": {
+    "type_id": 2872,
+    "name": "Self-Harmonizing Power Core"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 2872,
+      "name": "Self-Harmonizing Power Core",
+      "factories": 6
+    },
+    {
+      "type_id": 2345,
+      "name": "Camera Drones",
+      "factories": 4
+    },
+    {
+      "type_id": 2352,
+      "name": "Nuclear Reactors",
+      "factories": 4
+    },
+    {
+      "type_id": 2361,
+      "name": "Hermetic Membranes",
+      "factories": 4
+    }
+  ]
+}

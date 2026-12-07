@@ -243,11 +243,15 @@ td .icon{width:32px;height:32px;border-radius:2px;background:#04070c;border:1px 
       <div class="field">
         <label class="tier-label">Tier</label>
         <div class="seg tiers" role="tablist" aria-label="Tier" id="tierSeg">
-          <button type="button" data-tier="p1_to_p2" role="tab" aria-selected="false" aria-pressed="false">P1 → P2</button>
-          <button type="button" data-tier="p2_to_p3" role="tab" aria-selected="true" aria-pressed="true">P2 → P3</button>
-          <button type="button" data-tier="p3_to_p4" role="tab" aria-selected="false" aria-pressed="false">P3 → P4</button>
-          <button type="button" data-tier="p1_to_p3" role="tab" aria-selected="false" aria-pressed="false">P1 → P3</button>
+          <button type="button" data-tier="p0_to_p1" role="tab" aria-selected="false" aria-pressed="false">P0 → P1</button>
+          <button type="button" data-tier="p0_to_p2" role="tab" aria-selected="false" aria-pressed="false">P0 → P2</button>
           <button type="button" data-tier="p0_to_p3" role="tab" aria-selected="false" aria-pressed="false">P0 → P3</button>
+          <button type="button" data-tier="p1_to_p2" role="tab" aria-selected="false" aria-pressed="false">P1 → P2</button>
+          <button type="button" data-tier="p1_to_p3" role="tab" aria-selected="false" aria-pressed="false">P1 → P3</button>
+          <button type="button" data-tier="p1_to_p4" role="tab" aria-selected="false" aria-pressed="false">P1 → P4</button>
+          <button type="button" data-tier="p2_to_p3" role="tab" aria-selected="true" aria-pressed="true">P2 → P3</button>
+          <button type="button" data-tier="p2_to_p4" role="tab" aria-selected="false" aria-pressed="false">P2 → P4</button>
+          <button type="button" data-tier="p3_to_p4" role="tab" aria-selected="false" aria-pressed="false">P3 → P4</button>
           <button type="button" data-tier="extraction" role="tab" aria-selected="false" aria-pressed="false">Extraction</button>
         </div>
       </div>
@@ -394,11 +398,15 @@ const tierSeg = $("tierSeg"), periodSeg = $("periodSeg"), basisField = $("basisF
 const statusEl = $("status"), headRow = $("headRow"), bodyRows = $("bodyRows"), pageInfo = $("pageInfo");
 
 const TIERS = {
-  p1_to_p2: "P1 → P2 (Buy P1 materials)",
-  p2_to_p3: "P2 → P3 (Buy P2 materials)",
-  p3_to_p4: "P3 → P4 (Buy P3 materials)",
-  p1_to_p3: "P1 → P3 (Single planet, buy P1)",
+  p0_to_p1: "P0 → P1 (Buy P0 materials)",
+  p0_to_p2: "P0 → P2 (Single planet, buy P0)",
   p0_to_p3: "P0 → P3 (Single planet, buy P0)",
+  p1_to_p2: "P1 → P2 (Buy P1 materials)",
+  p1_to_p3: "P1 → P3 (Single planet, buy P1)",
+  p1_to_p4: "P1 → P4 (Single planet, buy P1)",
+  p2_to_p3: "P2 → P3 (Buy P2 materials)",
+  p2_to_p4: "P2 → P4 (Single planet, buy P2)",
+  p3_to_p4: "P3 → P4 (Buy P3 materials)",
   extraction: "Extraction",
 };
 function syncTierButtons() {
@@ -460,6 +468,23 @@ const S_P0_P1 = [
 const FALLBACK_NAMES = {2073:"Microorganisms",2267:"Base Metals",2268:"Aqueous Liquids",2270:"Noble Metals",2272:"Heavy Metals",2286:"Planktic Colonies",2287:"Complex Organisms",2288:"Carbon Compounds",2305:"Autotrophs",2306:"Non-CS Crystals",2307:"Felsic Magma",2308:"Suspended Plasma",2309:"Ionic Solutions",2310:"Noble Gas",2311:"Ionic Solutions"};
 const P1_BY_OUT = new Map(S_P0_P1.map((s) => [s[0], s]));
 const AIF_BY_OUT = new Map(S_P1_P2.map((s) => [s[0], s]));
+const P2_BY_OUT = new Map(S_P2_P3.map((s) => [s[0], s]));
+const LEVEL_BY_OUT = new Map([
+  ...S_P0_P1.map((s) => [s[0], 1]),
+  ...S_P1_P2.map((s) => [s[0], 2]),
+  ...S_P2_P3.map((s) => [s[0], 3]),
+  ...S_P3_P4.map((s) => [s[0], 4]),
+]);
+/* Single-planet chains that build more than one intermediate tier. */
+const CHAIN_TIERS = {
+  p0_to_p2: { target: S_P1_P2, made: [P1_BY_OUT], product: "P2", inter: "P1 intermediates", input: "P0 inputs" },
+  p1_to_p4: { target: S_P3_P4, made: [AIF_BY_OUT, P2_BY_OUT], product: "P4", inter: "P3 / P2 intermediates", input: "P1 inputs" },
+  p2_to_p4: { target: S_P3_P4, made: [P2_BY_OUT], product: "P4", inter: "P3 intermediates", input: "P2 / P1 inputs" },
+};
+for (const cfg of Object.values(CHAIN_TIERS)) {
+  cfg.madeById = new Map();
+  for (const map of cfg.made) for (const [id, s] of map) cfg.madeById.set(Number(id), s);
+}
 
 const state = {
   tier: "p2_to_p3",
@@ -752,17 +777,143 @@ function p0ToP3Plan(p3, prices, tax) {
   };
 }
 
+/* Splits the 18 factory slots across every factory in a chain in proportion to what one
+   top-tier factory needs, then hands the rounding leftovers to the largest remainders. */
+function allocateFactories(target, madeById) {
+  const req = new Map();
+  const walk = (s, factor) => {
+    req.set(s[0], (req.get(s[0]) || 0) + factor);
+    for (const [iid, qty] of s[4]) {
+      const sub = madeById.get(Number(iid));
+      if (!sub) continue;
+      walk(sub, factor * qty * sub[3] / (sub[2] * s[3]));
+    }
+  };
+  walk(target, 1);
+  const list = [...req].map(([id, f]) => ({ id, f, exact: 0, count: 0 }));
+  const total = list.reduce((sum, e) => sum + e.f, 0) || 1;
+  for (const e of list) e.exact = e.f * FACTORY_SLOTS / total;
+  for (const e of list) e.count = Math.max(1, Math.floor(e.exact));
+  let used = list.reduce((sum, e) => sum + e.count, 0);
+  while (used < FACTORY_SLOTS) {
+    let pick = list[0];
+    for (const e of list) if (e.exact - e.count > pick.exact - pick.count) pick = e;
+    pick.count++; used++;
+  }
+  while (used > FACTORY_SLOTS) {
+    let pick = null;
+    for (const e of list) {
+      if (e.count <= 1) continue;
+      if (!pick || e.exact - e.count < pick.exact - pick.count) pick = e;
+    }
+    if (!pick) break;
+    pick.count--; used--;
+  }
+  return new Map(list.map((e) => [Number(e.id), e.count]));
+}
+
+function chainFactoryPlan(tier, target, prices, tax) {
+  const cfg = CHAIN_TIERS[tier];
+  const madeById = cfg.madeById;
+  const targetId = Number(target[0]);
+  const counts = allocateFactories(target, madeById);
+  const madeIds = [...counts.keys()].filter((id) => madeById.has(id));
+  madeIds.sort((a, b) => LEVEL_BY_OUT.get(a) - LEVEL_BY_OUT.get(b));
+
+  const cap = new Map();
+  for (const id of madeIds) {
+    const s = madeById.get(id);
+    let cycles = counts.get(id) * DAY / s[3];
+    for (const [iid, qty] of s[4]) {
+      const sub = madeById.get(Number(iid));
+      if (sub && cap.has(Number(iid))) cycles = Math.min(cycles, (cap.get(Number(iid)) * sub[2]) / qty);
+    }
+    cap.set(id, cycles);
+  }
+  let targetCap = counts.get(targetId) * DAY / target[3];
+  for (const [iid, qty] of target[4]) {
+    const sub = madeById.get(Number(iid));
+    if (sub) targetCap = Math.min(targetCap, (cap.get(Number(iid)) * sub[2]) / qty);
+  }
+
+  const ids = [...new Set([targetId, ...madeIds])].sort((a, b) => LEVEL_BY_OUT.get(b) - LEVEL_BY_OUT.get(a));
+  const run = (topCycles) => {
+    const need = new Map([[targetId, topCycles]]);
+    const actual = new Map();
+    const bought = new Map();
+    for (const id of ids) {
+      const s = id === targetId ? target : madeById.get(id);
+      const cycles = Math.min(need.get(id) || 0, id === targetId ? topCycles : cap.get(id));
+      actual.set(id, cycles);
+      for (const [iid, qty] of s[4]) {
+        const sub = madeById.get(Number(iid));
+        if (sub) need.set(Number(iid), (need.get(Number(iid)) || 0) + cycles * qty / sub[2]);
+        else bought.set(Number(iid), (bought.get(Number(iid)) || 0) + cycles * qty);
+      }
+    }
+    return { actual, bought };
+  };
+
+  let { actual } = run(targetCap);
+  for (const [iid, qty] of target[4]) {
+    const sub = madeById.get(Number(iid));
+    if (sub) targetCap = Math.min(targetCap, (actual.get(Number(iid)) * sub[2]) / qty);
+  }
+  const flow = run(targetCap);
+  const outQty = flow.actual.get(targetId) * target[2];
+
+  const daily = [];
+  let cost = 0, ok = true;
+  for (const [iid, qty] of [...flow.bought].sort((a, b) => a[0] - b[0])) {
+    if (!(qty > 0)) continue;
+    const { unit, source, ok: has } = priceInput(prices, iid);
+    if (!has) ok = false;
+    const line = unit * qty;
+    cost += line;
+    daily.push({ typeId: iid, name: typeName(iid), dailyQty: qty, unitCost: unit, dailyCost: line, hasPrice: has, priceSource: source });
+  }
+  const intermediates = [...counts.keys()]
+    .filter((id) => id !== targetId && madeById.has(id))
+    .map((id) => {
+      const s = madeById.get(id);
+      return { typeId: id, name: typeName(id), level: LEVEL_BY_OUT.get(id), factories: counts.get(id), dailyProduced: flow.actual.get(id) * s[2] };
+    })
+    .filter((x) => x.dailyProduced > 0)
+    .sort((a, b) => b.level - a.level || a.typeId - b.typeId);
+
+  const { sell, buy, source } = priceOutput(prices, targetId);
+  if (sell == null && buy == null) ok = false;
+  const sv = sell != null ? sell * outQty : 0, bv = buy != null ? buy * outQty : 0;
+  const pSell = sv - cost, pBuy = bv - cost;
+  const t = applyTax(cost, sv, pSell, tax);
+  const tb = applyTax(cost, bv, pBuy, tax);
+  return {
+    kind: "chain", outputTypeId: targetId, outputName: typeName(targetId), outputQtyPerDay: outQty, factorySlots: FACTORY_SLOTS,
+    intermediates, dailyInputs: daily, totalDailyInputCost: cost, sellMin: sell, buyMax: buy, priceSource: source,
+    dailySellValue: sv, dailyBuyValue: bv, dailyProfitSell: pSell, dailyProfitBuy: pBuy,
+    marginSell: cost > 0 ? (pSell / cost) * 100 : null,
+    marginBuy: cost > 0 ? (pBuy / cost) * 100 : null,
+    dailyImportValue: cost, dailyExportValue: sv, pricesAvailable: ok,
+    dailyImportTax: t.it, dailyExportTax: t.et, dailyTaxTotal: t.total, dailyProfitAfterTax: t.after,
+    dailyImportTaxBuy: tb.it, dailyExportTaxBuy: tb.et, dailyTaxTotalBuy: tb.total, dailyProfitAfterTaxBuy: tb.after,
+  };
+}
+
 function calcChain(tier, prices, tax) {
   const out = [];
-  for (const p3 of S_P2_P3) {
-    const r = tier === "p1_to_p3" ? p1ToP3Plan(p3, prices, tax) : p0ToP3Plan(p3, prices, tax);
-    if (r) out.push(r);
+  if (CHAIN_TIERS[tier]) {
+    for (const target of CHAIN_TIERS[tier].target) out.push(chainFactoryPlan(tier, target, prices, tax));
+  } else {
+    for (const p3 of S_P2_P3) {
+      const r = tier === "p1_to_p3" ? p1ToP3Plan(p3, prices, tax) : p0ToP3Plan(p3, prices, tax);
+      if (r) out.push(r);
+    }
   }
   out.sort((a, b) => b.dailyProfitSell - a.dailyProfitSell);
   return out;
 }
 
-function isChain(tier) { return tier === "p1_to_p3" || tier === "p0_to_p3"; }
+function isChain(tier) { return tier === "p1_to_p3" || tier === "p0_to_p3" || Boolean(CHAIN_TIERS[tier]); }
 function isBuy() { return state.mode === "buy"; }
 function rowProfit(r) {
   const tax = state.tax > 0;
@@ -818,6 +969,22 @@ function columns() {
     const cols = [
       { key: "product", label: "Product", get: (r) => r.outputName },
       { key: "inputs", label: "Inputs", get: null },
+      { key: "profit", label: "Profit", num: true, get: per(rowProfit), fmt: formatIsk },
+      { key: "inputCost", label: "Input cost", num: true, get: per(rowDailyInputCost), fmt: fmt0 },
+      { key: "margin", label: "Margin", num: true, get: rowMargin },
+      sellCol,
+      buyCol,
+      { key: "layout", label: "Layout", get: null },
+    ];
+    if (tax) cols.push({ key: "dailytax", label: "Tax", num: true, get: per(rowTaxTotal), fmt: formatIsk });
+    return cols;
+  }
+  if (CHAIN_TIERS[state.tier]) {
+    const cfg = CHAIN_TIERS[state.tier];
+    const cols = [
+      { key: "product", label: cfg.product + " product", get: (r) => r.outputName },
+      { key: "intermediates", label: cfg.inter, get: null },
+      { key: "inputs", label: cfg.input, get: null },
       { key: "profit", label: "Profit", num: true, get: per(rowProfit), fmt: formatIsk },
       { key: "inputCost", label: "Input cost", num: true, get: per(rowDailyInputCost), fmt: fmt0 },
       { key: "margin", label: "Margin", num: true, get: rowMargin },
@@ -969,7 +1136,8 @@ async function reload() {
     if (!map.size) throw new Error("No local market prices for this region");
     state.pricesAt = at;
     let rows;
-    if (state.tier === "p1_to_p2") rows = calcSimple(S_P1_P2, map, state.tax);
+    if (state.tier === "p0_to_p1") rows = calcSimple(S_P0_P1, map, state.tax);
+    else if (state.tier === "p1_to_p2") rows = calcSimple(S_P1_P2, map, state.tax);
     else if (state.tier === "p2_to_p3") rows = calcSimple(S_P2_P3, map, state.tax);
     else if (state.tier === "p3_to_p4") rows = calcSimple(S_P3_P4, map, state.tax);
     else if (state.tier === "extraction") rows = calcExtraction(map);
@@ -993,7 +1161,8 @@ function applyView() {
   rows = rows.filter((r) => {
     if (f.q) {
       const hay = (r.outputName + " " + r.dailyInputs?.map((x) => x.name).join(" ") + " " +
-        (r.inputs || []).map((x) => x.name).join(" ") + " " + (r.p2Inputs || []).map((x) => x.name).join(" ")).toLowerCase();
+        (r.inputs || []).map((x) => x.name).join(" ") + " " + (r.p2Inputs || []).map((x) => x.name).join(" ") + " " +
+        (r.intermediates || []).map((x) => x.name).join(" ")).toLowerCase();
       if (!hay.includes(f.q)) return false;
     }
     return true;
@@ -1156,6 +1325,8 @@ function renderPage() {
         ).join("") + "</td>";
       } else if (c.key === "p2") {
         html += "<td>" + r.p2Inputs.map((p2) => pill(p2.typeId, esc(p2.name))).join("") + "</td>";
+      } else if (c.key === "intermediates") {
+        html += "<td>" + r.intermediates.map((x) => pill(x.typeId, esc(x.name))).join("") + "</td>";
       } else if (c.key === "refines") {
         html += "<td>" + pill(r.p1TypeId, (r.p1Sell == null && r.p1Buy == null ? "⚠ " : "") + approx(r.p1Source) + esc(r.p1Name)) + "</td>";
       } else if (c.key === "layout") {

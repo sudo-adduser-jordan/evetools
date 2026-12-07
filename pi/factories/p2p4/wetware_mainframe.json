@@ -1,0 +1,30 @@
+{
+  "tier": "p2_to_p4",
+  "product": {
+    "type_id": 2876,
+    "name": "Wetware Mainframe"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 2876,
+      "name": "Wetware Mainframe",
+      "factories": 6
+    },
+    {
+      "type_id": 2349,
+      "name": "Supercomputers",
+      "factories": 4
+    },
+    {
+      "type_id": 2358,
+      "name": "Biotech Research Reports",
+      "factories": 4
+    },
+    {
+      "type_id": 2367,
+      "name": "Cryoprotectant Solution",
+      "factories": 4
+    }
+  ]
+}

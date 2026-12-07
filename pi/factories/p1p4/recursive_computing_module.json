@@ -1,0 +1,60 @@
+{
+  "tier": "p1_to_p4",
+  "product": {
+    "type_id": 2871,
+    "name": "Recursive Computing Module"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 2871,
+      "name": "Recursive Computing Module",
+      "factories": 2
+    },
+    {
+      "type_id": 2346,
+      "name": "Synthetic Synapses",
+      "factories": 2
+    },
+    {
+      "type_id": 9834,
+      "name": "Guidance Systems",
+      "factories": 1
+    },
+    {
+      "type_id": 12836,
+      "name": "Transcranial Microcontrollers",
+      "factories": 1
+    },
+    {
+      "type_id": 2312,
+      "name": "Supertensile Plastics",
+      "factories": 2
+    },
+    {
+      "type_id": 2319,
+      "name": "Test Cultures",
+      "factories": 2
+    },
+    {
+      "type_id": 2328,
+      "name": "Water-Cooled CPU",
+      "factories": 2
+    },
+    {
+      "type_id": 2329,
+      "name": "Biocells",
+      "factories": 2
+    },
+    {
+      "type_id": 2463,
+      "name": "Nanites",
+      "factories": 2
+    },
+    {
+      "type_id": 9840,
+      "name": "Transmitter",
+      "factories": 2
+    }
+  ]
+}

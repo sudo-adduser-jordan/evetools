@@ -1,0 +1,26 @@
+{
+  "tier": "p0_to_p1",
+  "product": {
+    "type_id": 2400,
+    "name": "Toxic Metals"
+  },
+  "factory_slots": 18,
+  "factories": [
+    {
+      "type_id": 2400,
+      "name": "Toxic Metals",
+      "factories": 18
+    }
+  ],
+  "schematic": {
+    "output_quantity": 20,
+    "cycle_seconds": 1800,
+    "inputs": [
+      {
+        "type_id": 2272,
+        "name": "Heavy Metals",
+        "quantity": 3000
+      }
+    ]
+  }
+}
