@@ -240,8 +240,6 @@ td .icon{width:32px;height:32px;border-radius:2px;background:#04070c;border:1px 
         <div class="seg tiers" role="tablist" aria-label="Tier" id="tierSeg">
           <button type="button" data-tier="extraction" role="tab" aria-selected="false" aria-pressed="false">Extraction</button>
           <button type="button" data-tier="p0_to_p1" role="tab" aria-selected="false" aria-pressed="false">P0 → P1</button>
-          <button type="button" data-tier="p0_to_p2" role="tab" aria-selected="false" aria-pressed="false">P0 → P2</button>
-          <button type="button" data-tier="p0_to_p3" role="tab" aria-selected="false" aria-pressed="false">P0 → P3</button>
           <button type="button" data-tier="p1_to_p2" role="tab" aria-selected="false" aria-pressed="false">P1 → P2</button>
           <button type="button" data-tier="p1_to_p3" role="tab" aria-selected="false" aria-pressed="false">P1 → P3</button>
           <button type="button" data-tier="p1_to_p4" role="tab" aria-selected="false" aria-pressed="false">P1 → P4</button>
@@ -386,8 +384,6 @@ const statusEl = $("status"), headRow = $("headRow"), bodyRows = $("bodyRows");
 
 const TIERS = {
   p0_to_p1: "P0 → P1 (Buy P0 materials)",
-  p0_to_p2: "P0 → P2 (Single planet, buy P0)",
-  p0_to_p3: "P0 → P3 (Single planet, buy P0)",
   p1_to_p2: "P1 → P2 (Buy P1 materials)",
   p1_to_p3: "P1 → P3 (Single planet, buy P1)",
   p1_to_p4: "P1 → P4 (Single planet, buy P1)",
@@ -459,7 +455,6 @@ const S_P0_P1 = [
   [3683,"Oxygen",20,1800,[[2310,3000]]],[3779,"Biomass",20,1800,[[2286,3000]]],[9828,"Silicon",20,1800,[[2307,3000]]],
 ];
 const FALLBACK_NAMES = {2073:"Microorganisms",2267:"Base Metals",2268:"Aqueous Liquids",2270:"Noble Metals",2272:"Heavy Metals",2286:"Planktic Colonies",2287:"Complex Organisms",2288:"Carbon Compounds",2305:"Autotrophs",2306:"Non-CS Crystals",2307:"Felsic Magma",2308:"Suspended Plasma",2309:"Ionic Solutions",2310:"Noble Gas",2311:"Reactive Gas"};
-const P1_BY_OUT = new Map(S_P0_P1.map((s) => [s[0], s]));
 const AIF_BY_OUT = new Map(S_P1_P2.map((s) => [s[0], s]));
 const P2_BY_OUT = new Map(S_P2_P3.map((s) => [s[0], s]));
 const LEVEL_BY_OUT = new Map([
@@ -476,8 +471,6 @@ function customsBase(id) {
 }
 /* Single-planet chains, including the ones that build one or more intermediate tiers. */
 const CHAIN_TIERS = {
-  p0_to_p2: { target: S_P1_P2, made: [P1_BY_OUT], product: "P2", input: "P0 inputs" },
-  p0_to_p3: { target: S_P2_P3, made: [P1_BY_OUT, AIF_BY_OUT], product: "P3", input: "P0 inputs" },
   p1_to_p3: { target: S_P2_P3, made: [AIF_BY_OUT], product: "P3", input: "P1 inputs" },
   p1_to_p4: { target: S_P3_P4, made: [AIF_BY_OUT, P2_BY_OUT], product: "P4", input: "P1 inputs" },
   p2_to_p4: { target: S_P3_P4, made: [P2_BY_OUT], product: "P4", input: "P2 / P1 inputs" },
