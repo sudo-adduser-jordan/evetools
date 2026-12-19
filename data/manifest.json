@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-18T23:02:27Z",
+  "generated_at": "2026-12-19T01:50:32Z",
   "sources": {
     "sde": {
       "label": "EVE SDE",
@@ -24,107 +24,107 @@
     {
       "name": "contract_bids.parquet",
       "group": "contracts",
-      "rows": 552,
-      "bytes": 11609,
-      "mtime": "2026-12-18T23:01:57Z"
+      "rows": 533,
+      "bytes": 11264,
+      "mtime": "2026-12-19T01:50:06Z"
     },
     {
       "name": "contract_dynamic_items.parquet",
       "group": "contracts",
-      "rows": 11028,
-      "bytes": 164096,
-      "mtime": "2026-12-18T23:01:57Z"
+      "rows": 11017,
+      "bytes": 162825,
+      "mtime": "2026-12-19T01:50:06Z"
     },
     {
       "name": "contract_dynamic_items_dogma_attributes.parquet",
       "group": "contracts",
-      "rows": 268904,
-      "bytes": 988377,
-      "mtime": "2026-12-18T23:01:58Z"
+      "rows": 268658,
+      "bytes": 990844,
+      "mtime": "2026-12-19T01:50:07Z"
     },
     {
       "name": "contract_dynamic_items_dogma_effects.parquet",
       "group": "contracts",
-      "rows": 41681,
-      "bytes": 188556,
-      "mtime": "2026-12-18T23:01:58Z"
+      "rows": 41670,
+      "bytes": 188790,
+      "mtime": "2026-12-19T01:50:07Z"
     },
     {
       "name": "contract_items.parquet",
       "group": "contracts",
-      "rows": 386273,
-      "bytes": 5156304,
-      "mtime": "2026-12-18T23:01:58Z"
+      "rows": 383141,
+      "bytes": 5086318,
+      "mtime": "2026-12-19T01:50:07Z"
     },
     {
       "name": "contracts.parquet",
       "group": "contracts",
-      "rows": 46810,
-      "bytes": 1542166,
-      "mtime": "2026-12-18T23:01:59Z"
+      "rows": 46750,
+      "bytes": 1529885,
+      "mtime": "2026-12-19T01:50:08Z"
     },
     {
       "name": "industry_builds.parquet",
       "group": "derived",
       "rows": 4913,
       "bytes": 135278,
-      "mtime": "2026-12-18T23:02:08Z"
+      "mtime": "2026-12-19T01:50:17Z"
     },
     {
       "name": "lp_offers.parquet",
       "group": "derived",
       "rows": 2238810,
       "bytes": 21799737,
-      "mtime": "2026-12-18T23:02:27Z"
+      "mtime": "2026-12-19T01:50:32Z"
     },
     {
       "name": "lp_stores.parquet",
       "group": "derived",
       "rows": 12740,
-      "bytes": 33832,
-      "mtime": "2026-12-18T23:02:27Z"
+      "bytes": 33762,
+      "mtime": "2026-12-19T01:50:32Z"
     },
     {
       "name": "market.parquet",
       "group": "market",
-      "rows": 1633717,
-      "bytes": 32078972,
-      "mtime": "2026-12-18T23:01:56Z"
+      "rows": 1632190,
+      "bytes": 32024916,
+      "mtime": "2026-12-19T01:50:05Z"
     },
     {
       "name": "names.parquet",
       "group": "derived",
-      "rows": 76335,
-      "bytes": 1163144,
-      "mtime": "2026-12-18T23:02:08Z"
+      "rows": 77302,
+      "bytes": 1184069,
+      "mtime": "2026-12-19T01:50:16Z"
     },
     {
       "name": "prices.parquet",
       "group": "market",
       "rows": 214118,
-      "bytes": 4635066,
-      "mtime": "2026-12-18T23:01:59Z"
+      "bytes": 4638414,
+      "mtime": "2026-12-19T01:50:08Z"
     },
     {
       "name": "system_security.parquet",
       "group": "derived",
       "rows": 8490,
       "bytes": 86728,
-      "mtime": "2026-12-18T23:02:27Z"
+      "mtime": "2026-12-19T01:50:32Z"
     },
     {
       "name": "types.parquet",
       "group": "sde",
       "rows": 54147,
       "bytes": 32825493,
-      "mtime": "2026-12-18T22:56:39Z"
+      "mtime": "2026-12-19T01:49:54Z"
     }
   ],
   "freshness": {
-    "market_max_modified": "2026-12-18 22:47:49+00",
-    "prices_as_of": "2026-12-18 22:47:49+00",
-    "contracts_min_issued": "2026-11-20 22:05:24+00",
-    "contracts_max_issued": "2026-12-18 22:09:27+00",
-    "contracts_max_modified": "2026-12-18 22:10:52+00"
+    "market_max_modified": "2026-12-19 01:16:52+00",
+    "prices_as_of": "2026-12-19 01:16:52+00",
+    "contracts_min_issued": "2026-11-21 01:03:13+00",
+    "contracts_max_issued": "2026-12-19 01:06:58+00",
+    "contracts_max_modified": "2026-12-19 01:10:53+00"
   }
 }
