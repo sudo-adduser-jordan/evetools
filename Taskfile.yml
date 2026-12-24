@@ -325,9 +325,9 @@ tasks:
           printf '{\n'
           printf '  "generated_at": "%s",\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           printf '  "sources": {\n'
-          printf '    "sde": {\n      "label": "EVE SDE",\n      "url": "{{.SDE_URL}}",\n      "task": "task sde",\n      "schedule": "17 0,6,12,18 * * *"\n    },\n'
-          printf '    "market": {\n      "label": "EVE Ref market orders",\n      "url": "{{.MARKET_URL}}",\n      "task": "task market + task prices",\n      "schedule": "*/30 * * * *"\n    },\n'
-          printf '    "contracts": {\n      "label": "EVE Ref public contracts",\n      "url": "{{.CONTRACTS_URL}}",\n      "task": "task contracts",\n      "schedule": "*/30 * * * *"\n    }\n  },\n'
+          printf '    "sde": {\n      "label": "EVE SDE",\n      "url": "{{.SDE_URL}}",\n      "task": "task sde",\n      "schedule": "43 1 * * *"\n    },\n'
+          printf '    "market": {\n      "label": "EVE Ref market orders",\n      "url": "{{.MARKET_URL}}",\n      "task": "task market + task prices",\n      "schedule": "17 */6 * * *"\n    },\n'
+          printf '    "contracts": {\n      "label": "EVE Ref public contracts",\n      "url": "{{.CONTRACTS_URL}}",\n      "task": "task contracts",\n      "schedule": "17 */6 * * *"\n    }\n  },\n'
           printf '  "files": ['
           first_file=1
           for path in "$data_dir"/*.parquet; do

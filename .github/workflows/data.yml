@@ -2,8 +2,8 @@ name: Fetch EVE data
 
 on:
   schedule:
-    - cron: "*/30 * * * *"
-    - cron: "17 0,6,12,18 * * *"
+    - cron: "17 */6 * * *"
+    - cron: "43 1 * * *"
   workflow_dispatch:
     inputs:
       dataset:
@@ -41,6 +41,7 @@ jobs:
         uses: arduino/setup-task@v3
         with:
           version: 3.x
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Restore data cache
         uses: actions/cache@v4
@@ -61,7 +62,7 @@ jobs:
           set -eu
           if [ -n "$SCHEDULE" ]; then
             case "$SCHEDULE" in
-              "17 0,6,12,18 * * *") task sde; task derived ;;
+              "43 1 * * *") task sde; task derived ;;
               *) task market; task contracts; task derived ;;
             esac
           else
