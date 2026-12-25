@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-25T13:53:10Z",
+  "generated_at": "2026-12-25T22:59:23Z",
   "sources": {
     "sde": {
       "label": "EVE SDE",
@@ -24,107 +24,107 @@
     {
       "name": "contract_bids.parquet",
       "group": "contracts",
-      "rows": 876,
-      "bytes": 17168,
-      "mtime": "2026-12-25T13:52:41Z"
+      "rows": 919,
+      "bytes": 17701,
+      "mtime": "2026-12-25T22:58:55Z"
     },
     {
       "name": "contract_dynamic_items.parquet",
       "group": "contracts",
-      "rows": 11157,
-      "bytes": 163946,
-      "mtime": "2026-12-25T13:52:41Z"
+      "rows": 11194,
+      "bytes": 163445,
+      "mtime": "2026-12-25T22:58:55Z"
     },
     {
       "name": "contract_dynamic_items_dogma_attributes.parquet",
       "group": "contracts",
-      "rows": 265515,
-      "bytes": 983518,
-      "mtime": "2026-12-25T13:52:42Z"
+      "rows": 268591,
+      "bytes": 992350,
+      "mtime": "2026-12-25T22:58:55Z"
     },
     {
       "name": "contract_dynamic_items_dogma_effects.parquet",
       "group": "contracts",
-      "rows": 42747,
-      "bytes": 189073,
-      "mtime": "2026-12-25T13:52:42Z"
+      "rows": 42704,
+      "bytes": 189694,
+      "mtime": "2026-12-25T22:58:55Z"
     },
     {
       "name": "contract_items.parquet",
       "group": "contracts",
-      "rows": 375216,
-      "bytes": 4968229,
-      "mtime": "2026-12-25T13:52:42Z"
+      "rows": 389116,
+      "bytes": 5118074,
+      "mtime": "2026-12-25T22:58:56Z"
     },
     {
       "name": "contracts.parquet",
       "group": "contracts",
-      "rows": 45844,
-      "bytes": 1505075,
-      "mtime": "2026-12-25T13:52:42Z"
+      "rows": 46390,
+      "bytes": 1523667,
+      "mtime": "2026-12-25T22:58:56Z"
     },
     {
       "name": "industry_builds.parquet",
       "group": "derived",
       "rows": 4913,
       "bytes": 135278,
-      "mtime": "2026-12-25T13:52:54Z"
+      "mtime": "2026-12-25T22:59:08Z"
     },
     {
       "name": "lp_offers.parquet",
       "group": "derived",
       "rows": 2238810,
       "bytes": 21799737,
-      "mtime": "2026-12-25T13:53:09Z"
+      "mtime": "2026-12-25T22:59:23Z"
     },
     {
       "name": "lp_stores.parquet",
       "group": "derived",
       "rows": 12740,
-      "bytes": 33722,
-      "mtime": "2026-12-25T13:53:09Z"
+      "bytes": 33935,
+      "mtime": "2026-12-25T22:59:23Z"
     },
     {
       "name": "market.parquet",
       "group": "market",
-      "rows": 1637371,
-      "bytes": 32167965,
-      "mtime": "2026-12-25T13:52:40Z"
+      "rows": 1638286,
+      "bytes": 32176169,
+      "mtime": "2026-12-25T22:58:53Z"
     },
     {
       "name": "names.parquet",
       "group": "derived",
-      "rows": 75108,
-      "bytes": 1138552,
-      "mtime": "2026-12-25T13:52:53Z"
+      "rows": 76190,
+      "bytes": 1160739,
+      "mtime": "2026-12-25T22:59:07Z"
     },
     {
       "name": "prices.parquet",
       "group": "market",
-      "rows": 215753,
-      "bytes": 4660096,
-      "mtime": "2026-12-25T13:52:43Z"
+      "rows": 215807,
+      "bytes": 4656411,
+      "mtime": "2026-12-25T22:58:56Z"
     },
     {
       "name": "system_security.parquet",
       "group": "derived",
       "rows": 8490,
       "bytes": 86728,
-      "mtime": "2026-12-25T13:53:09Z"
+      "mtime": "2026-12-25T22:59:23Z"
     },
     {
       "name": "types.parquet",
       "group": "sde",
       "rows": 54147,
       "bytes": 32825493,
-      "mtime": "2026-12-25T13:52:26Z"
+      "mtime": "2026-12-25T22:58:39Z"
     }
   ],
   "freshness": {
-    "market_max_modified": "2026-12-25 13:47:11+00",
-    "prices_as_of": "2026-12-25 13:47:11+00",
-    "contracts_min_issued": "2026-11-27 13:16:08+00",
-    "contracts_max_issued": "2026-12-25 13:13:04+00",
-    "contracts_max_modified": "2026-12-25 13:23:20+00"
+    "market_max_modified": "2026-12-25 22:46:56+00",
+    "prices_as_of": "2026-12-25 22:46:56+00",
+    "contracts_min_issued": "2026-11-27 22:38:56+00",
+    "contracts_max_issued": "2026-12-25 22:21:17+00",
+    "contracts_max_modified": "2026-12-25 22:23:23+00"
   }
 }
